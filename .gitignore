@@ -1,0 +1,17 @@
+.DS_Store
+CLAUDE.local.md
+__pycache__/
+*.pyc
+
+# app
+app/node_modules/
+app/.expo/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/app/.cxx/
+app/android/.kotlin/
+app/android/local.properties
+app/modules/*/android/build/
+*.apk
+*.aab

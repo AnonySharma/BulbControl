@@ -1,0 +1,80 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/glow_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/glow_widget_bg"
+  android:padding="10dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+      android:id="@+id/glow_power"
+      android:layout_width="48dp"
+      android:layout_height="48dp">
+      <ImageView
+        android:id="@+id/glow_power_bg"
+        android:tint="#FF2C2C33"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/glow_dot" />
+      <ImageView
+        android:id="@+id/glow_power_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:src="@drawable/glow_ic_power" />
+    </FrameLayout>
+
+    <LinearLayout
+      android:id="@+id/glow_title"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="12dp"
+      android:gravity="center_vertical"
+      android:orientation="vertical">
+      <TextView
+        android:id="@+id/glow_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Glow"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/glow_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Open the app once"
+        android:textColor="#99FFFFFF"
+        android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/glow_fav0" android:layout_width="52dp" android:layout_height="wrap_content"
+      android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+      <ImageView android:id="@+id/glow_fav0_dot" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/glow_dot" />
+      <TextView android:id="@+id/glow_fav0_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1" android:textColor="#BFFFFFFF" android:textSize="10sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/glow_fav1" android:layout_width="52dp" android:layout_height="wrap_content"
+      android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+      <ImageView android:id="@+id/glow_fav1_dot" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/glow_dot" />
+      <TextView android:id="@+id/glow_fav1_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1" android:textColor="#BFFFFFFF" android:textSize="10sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/glow_fav2" android:layout_width="52dp" android:layout_height="wrap_content"
+      android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+      <ImageView android:id="@+id/glow_fav2_dot" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/glow_dot" />
+      <TextView android:id="@+id/glow_fav2_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1" android:textColor="#BFFFFFFF" android:textSize="10sp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111">
+<title>Bulb</title>
+<style>
+  :root { --c: #006400; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #111; color: #eee;
+         padding: max(20px, env(safe-area-inset-top)) 20px 60px; max-width: 480px; margin-inline: auto; }
+  h1 { font-size: 20px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  #msg { font-size: 13px; color: #888; font-weight: 400; }
+  .orb { width: 130px; height: 130px; border-radius: 50%; margin: 6px auto 8px;
+         background: var(--c); box-shadow: 0 0 60px var(--c); transition: .3s; }
+  .orb.off { background: #222; box-shadow: none; }
+  #now { text-align: center; color: #888; font-size: 13px; min-height: 18px; margin-bottom: 16px; }
+  button { font: inherit; border: 0; border-radius: 14px; padding: 14px; color: #eee; background: #222; }
+  button:active { transform: scale(.97); }
+  button.sel { outline: 2px solid var(--c); }
+  #power { width: 100%; font-size: 18px; font-weight: 600; background: #2a2a2a; }
+  h2 { font-size: 14px; color: #aaa; font-weight: 500; margin: 26px 0 10px;
+       display: flex; justify-content: space-between; align-items: center; }
+  h2 button { font-size: 13px; padding: 6px 12px; }
+  input[type=range] { width: 100%; height: 36px; accent-color: var(--c); }
+  input[type=color] { width: 100%; height: 56px; border: 0; border-radius: 14px; background: none; padding: 0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sw { height: 52px; border-radius: 14px; }
+  .small button { font-size: 13px; padding: 14px 4px; }
+  #scenes { max-height: 260px; overflow-y: auto; }
+  .fav { position: relative; display: flex; align-items: center; gap: 8px; font-size: 13px; text-align: left; }
+  .fav i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #444; }
+  .fav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav .x { font-weight: 400; color: #fff; text-align: center; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+            background: #a33; font-size: 12px; line-height: 22px; display: none; }
+  .editing .fav .x { display: block; }
+  #timerState { color: var(--c); font-weight: 600; filter: brightness(2.5); }
+</style>
+</head>
+<body>
+<h1>Bulb <span id="msg">connecting…</span></h1>
+<div class="orb" id="orb"></div>
+<div id="now"></div>
+<button id="power">Turn off</button>
+
+<h2>Brightness <span id="lv"></span></h2>
+<input type="range" id="level" min="1" max="100" value="10">
+
+<h2>Favourites <span><button id="saveFav">+ Save</button> <button id="editFav">Edit</button></span></h2>
+<div class="grid3" id="favs"></div>
+
+<h2>Colour</h2>
+<input type="color" id="color" value="#006400">
+<div class="grid" id="presets" style="margin-top:10px"></div>
+
+<h2>White</h2>
+<div class="grid small">
+  <button data-k="2200">Candle</button><button data-k="2700">Warm</button>
+  <button data-k="4000">Neutral</button><button data-k="6500">Daylight</button>
+</div>
+
+<h2>Scenes</h2>
+<div class="grid3 small" id="scenes"></div>
+
+<h2>Sleep timer <span id="timerState"></span></h2>
+<div class="grid small" id="timer">
+  <button data-m="15">15 min</button><button data-m="30">30 min</button>
+  <button data-m="60">60 min</button><button data-m="0">Cancel</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PRESETS = ["#001400", "#006400", "#00ff00", "#ff0000", "#ff6a00", "#ffd000", "#0040ff", "#8000ff"];
+const TEMP_HEX = { 2200: "#ffb35c", 2700: "#ffc887", 4000: "#ffe8cc", 6500: "#eef3ff" };
+let on = true, timer, last = null, scenes = {}, timerEnd = null;
+
+const hex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const level = () => +$("level").value;
+
+function render(label) {
+  $("orb").classList.toggle("off", !on);
+  $("power").textContent = on ? "Turn off" : "Turn on";
+  $("lv").textContent = level() + "%";
+  if (label !== undefined) $("now").textContent = label;
+}
+function setGlow(c) { document.documentElement.style.setProperty("--c", c); }
+
+async function api(path, body) {
+  try {
+    const r = await fetch(path, body === undefined ? {} :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json();
+    $("msg").textContent = r.ok ? "" : (data.error || "error");
+    return r.ok ? data : null;
+  } catch { $("msg").textContent = "server offline"; return null; }
+}
+
+// Applies a "look" ({r,g,b} | {temp} | {sceneId}) at the current level.
+function apply(look, label) {
+  last = { ...look };
+  delete last.name;
+  if (look.level !== undefined) $("level").value = look.level;
+  if (look.r !== undefined) { $("color").value = hex(look.r, look.g, look.b); setGlow($("color").value); }
+  else if (look.temp) setGlow(TEMP_HEX[look.temp] || "#ffe8cc");
+  else if (look.sceneId) setGlow("#b088ff");
+  on = true; render(label || "");
+  clearTimer(); send();
+}
+function send() {
+  clearTimeout(timer);
+  timer = setTimeout(() => api("/api/set", { ...last, level: level() }), 120);
+}
+
+$("power").onclick = () => { on = !on; render(); clearTimer(); api("/api/set", { state: on }); };
+$("level").oninput = () => { render(); if (last) { on = true; render(); clearTimer(); send(); }
+                             else api("/api/set", { level: level() }); };
+$("color").oninput = () => { const [r, g, b] = rgb($("color").value); apply({ r, g, b }, "Colour"); };
+
+PRESETS.forEach(c => {
+  const b = document.createElement("button");
+  b.className = "sw"; b.style.background = c;
+  b.onclick = () => { const [r, g, b2] = rgb(c); apply({ r, g, b: b2 }, "Colour"); };
+  $("presets").appendChild(b);
+});
+document.querySelectorAll("[data-k]").forEach(b =>
+  b.onclick = () => apply({ temp: +b.dataset.k }, b.textContent + " white"));
+
+// ---- scenes
+api("/api/scenes").then(list => {
+  (list || []).forEach(s => {
+    scenes[s.id] = s.name;
+    const b = document.createElement("button");
+    b.textContent = s.name;
+    b.onclick = () => apply({ sceneId: s.id }, "Scene: " + s.name);
+    $("scenes").appendChild(b);
+  });
+});
+
+// ---- favourites
+function favColour(f) {
+  if (f.r !== undefined) return hex(f.r, f.g, f.b);
+  if (f.temp) return TEMP_HEX[f.temp] || "#ffe8cc";
+  return "#b088ff";
+}
+function renderFavs(favs) {
+  $("favs").innerHTML = "";
+  favs.forEach((f, i) => {
+    const b = document.createElement("button");
+    b.className = "fav";
+    b.innerHTML = `<i></i><span></span><b class="x">✕</b>`;
+    b.querySelector("i").style.background = favColour(f);
+    b.querySelector("span").textContent = f.name;
+    b.onclick = e => {
+      if (e.target.classList.contains("x")) {
+        e.stopPropagation();
+        if (confirm(`Delete "${f.name}"?`)) api("/api/favs/delete", { index: i }).then(r => r && renderFavs(r));
+      } else apply(f, "★ " + f.name);
+    };
+    $("favs").appendChild(b);
+  });
+}
+api("/api/favs").then(f => f && renderFavs(f));
+$("saveFav").onclick = () => {
+  if (!last) return alert("Pick a colour, white or scene first.");
+  const name = prompt("Name this favourite:");
+  if (name) api("/api/favs", { ...last, level: level(), name }).then(r => r && renderFavs(r));
+};
+$("editFav").onclick = () => {
+  const editing = $("favs").classList.toggle("editing");
+  $("editFav").textContent = editing ? "Done" : "Edit";
+};
+
+// ---- sleep timer
+function showTimer(t) {
+  timerEnd = t && t.active ? Date.now() + t.remaining * 1000 : null;
+  tick();
+}
+function clearTimer() { timerEnd = null; tick(); }
+function tick() {
+  if (!timerEnd) { $("timerState").textContent = ""; return; }
+  const s = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+  $("timerState").textContent = s ? `off in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
+  if (!s) { timerEnd = null; on = false; render(); }
+}
+setInterval(tick, 1000);
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  const m = +b.dataset.m;
+  api("/api/timer", m ? { minutes: m } : { cancel: true }).then(t => t && showTimer(t));
+});
+
+// ---- initial state
+api("/api/status").then(s => {
+  if (!s) return;
+  on = s.state;
+  if (s.dimming) $("level").value = s.dimming;
+  if (s.sceneId) { last = { sceneId: s.sceneId }; setGlow("#b088ff"); render("Scene: " + (scenes[s.sceneId] || s.sceneId)); }
+  else if (s.temp) { last = { temp: s.temp }; setGlow(TEMP_HEX[s.temp] || "#ffe8cc"); render(s.temp + " K white"); }
+  else if (s.r !== undefined) {
+    last = { r: s.r, g: s.g, b: s.b };
+    $("color").value = hex(s.r, s.g, s.b); setGlow($("color").value); render("");
+  }
+  showTimer(s.timer);
+});
+render();
+</script>
+</body>
+</html>
