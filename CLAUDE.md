@@ -10,19 +10,14 @@ Controls the user's Philips **WiZ** Wi-Fi bulb (not Hue — there is no Hue brid
 - User's preferred look: dark green, currently `r0 g20 b0` at dimming 10.
 - Something else (WiZ app / schedule / another person) has changed the colour on its own before.
 
-## Files
-- `bulb.py` — CLI: `status | on | off | toggle | brightness N | color R G B | temp K | discover`
-- `server.py` — stdlib web server (port 8765, binds 0.0.0.0, no auth) for phone control; imports `bulb.py`
-- `index.html` — mobile UI: power, 1–100% brightness (below 10% scales RGB), colour picker, presets, white temps
+## Files (computer side; Python 3.9 stdlib only, so no match statements or `X|Y` types)
+- `wizcore.py`: the shared core. It holds the protocol (`send`, fire-and-forget `push`, `discover`), the colour maths, the SCENES/WHITES/PRESETS lists that mirror `app/src/wiz.ts`, and looks (`{"kind": rgb|temp|scene}`) with `look_params` (scales RGB below 10%).
+  It also has the classes `Bulb` (rediscovers by MAC), `Registry` (bulbs.json), `Favourites` (favourites.json), `SleepFade` and `Music` (ffmpeg mic → a port of useMusicMode.ts). The state.json memo stores the last look sent.
+- `bulb.py`: the CLI (`status/on/off/toggle/brightness/colour/white/scene/fav/sleep/music/bulbs/info`, `-b` picks a bulb). With no arguments on a TTY it opens a full-screen TUI (raw cbreak, alt screen, worker thread for sends/polls). `sleep` hands off to the local server's /api/timer when it's running.
+- `server.py` + `index.html`: a stdlib web server (port 8765 or `PORT`, binds 0.0.0.0, no auth) with a JSON API (`/api/state`, `/api/set`, `/api/favs/*`, `/api/bulbs/*`, `/api/timer`, `/api/music`, `/api/meta`, `/api/info`). index.html is a single-file copy of the app's design (column, favourites, dock tabs, details sheet) and switches to a two-column layout at ≥900px wide.
+- To test the web UI headlessly, use playwright-core via Node with a fresh chromium launch (the Playwright MCP browser may be in use by another session).
 
-Phone URL: `http://<mac-lan-ip>:8765` (Mac's LAN IP). Runs as LaunchAgent at login; restart with `launchctl kickstart -k gui/$(id -u)/com.bulbcontrol.server`.
-
-## Built features
-- WiZ built-in scenes (ids 1–32, `SCENES` in server.py)
-- Sleep timer: server-side thread fades to near-dark over N min then turns off; any manual change cancels it
-- Favourites: stored in `favourites.json` (created on first save; defaults to "Dark green" 0,20,0 @10)
-- Autostart: `install_autostart.sh` / `uninstall_autostart.sh` (LaunchAgent `com.bulbcontrol.server`, log `~/Library/Logs/BulbControl.log`).
-  Folder was moved from ~/Desktop/Temp to ~/BulbControl because macOS privacy (TCC) blocks launchd from reading ~/Desktop.
+Phone URL: `http://<mac-lan-ip>:8765` (the Mac's LAN IP). It runs as a LaunchAgent at login; restart it with `launchctl kickstart -k gui/$(id -u)/com.bulbcontrol.server`.
 
 ## Android app "Glow" (`app/`) — talks to bulbs directly, no Mac needed
 - Expo SDK 58 / RN 0.88, TypeScript, Android only (no Xcode on this Mac; user + friends use Android). Package `com.bulbcontrol.glow`.

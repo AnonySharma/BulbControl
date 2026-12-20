@@ -2,210 +2,862 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#111">
-<title>Bulb</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.json">
+<title>Glow</title>
 <style>
-  :root { --c: #006400; }
+  :root { --c: #2bd66b; --c2: #8ff0b0; --ink: #fff; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #111; color: #eee;
-         padding: max(20px, env(safe-area-inset-top)) 20px 60px; max-width: 480px; margin-inline: auto; }
-  h1 { font-size: 20px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-  #msg { font-size: 13px; color: #888; font-weight: 400; }
-  .orb { width: 130px; height: 130px; border-radius: 50%; margin: 6px auto 8px;
-         background: var(--c); box-shadow: 0 0 60px var(--c); transition: .3s; }
-  .orb.off { background: #222; box-shadow: none; }
-  #now { text-align: center; color: #888; font-size: 13px; min-height: 18px; margin-bottom: 16px; }
-  button { font: inherit; border: 0; border-radius: 14px; padding: 14px; color: #eee; background: #222; }
-  button:active { transform: scale(.97); }
-  button.sel { outline: 2px solid var(--c); }
-  #power { width: 100%; font-size: 18px; font-weight: 600; background: #2a2a2a; }
-  h2 { font-size: 14px; color: #aaa; font-weight: 500; margin: 26px 0 10px;
-       display: flex; justify-content: space-between; align-items: center; }
-  h2 button { font-size: 13px; padding: 6px 12px; }
-  input[type=range] { width: 100%; height: 36px; accent-color: var(--c); }
-  input[type=color] { width: 100%; height: 56px; border: 0; border-radius: 14px; background: none; padding: 0; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  html, body { margin: 0; height: 100%; background: #0b0b0f; color: #fff; overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #82b1ff; outline-offset: 2px; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  #glow { position: fixed; inset: 0; pointer-events: none; transition: background .5s;
+    background: radial-gradient(120% 70% at 50% 18%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+  .off #glow { background: radial-gradient(120% 70% at 50% 18%, rgba(255,255,255,.05), transparent 70%); }
+
+  #app { position: relative; height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top); }
+  .top { display: flex; align-items: center; gap: 12px; padding: 14px 22px 0; }
+  .title { flex: 1; min-width: 0; text-align: left; }
+  .title h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; display: flex; align-items: center; gap: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title h1 svg { width: 18px; height: 18px; opacity: .5; }
+  .status { color: rgba(255,255,255,.62); font-size: 13px; font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #5ee07a; flex: none; }
+  .status.bad .dot { background: #ff6b6b; }
+  .off .status .dot { background: #66666e; }
+  .power { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; transition: .25s;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+  .power svg { width: 24px; height: 24px; }
+  body:not(.off) .power { background: var(--c); color: var(--ink); border-color: transparent;
+    box-shadow: 0 0 28px color-mix(in srgb, var(--c) 70%, transparent); }
+
+  .hero { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 10px 0; }
+  .halo { position: absolute; width: 360px; height: 360px; border-radius: 50%; pointer-events: none; transition: background .5s, opacity .4s;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 12%, transparent) 55%, transparent 70%); }
+  .off .halo { opacity: 0; }
+  .column { --h: 100%; position: relative; width: 136px; height: min(300px, 100%); min-height: 130px; border-radius: 49px; overflow: hidden;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); touch-action: none; cursor: ns-resize; user-select: none; }
+  .column .fill { position: absolute; left: 0; right: 0; bottom: 0; height: max(57px, var(--h)); border-radius: 49px;
+    background: linear-gradient(var(--c2), var(--c)); transition: height .12s, background .4s; }
+  .off .column .fill { background: linear-gradient(#3a3a42, #2a2a30); }
+  .column .num { position: absolute; top: 22px; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: -1px;
+    font-variant-numeric: tabular-nums; color: var(--numc, #fff); transition: color .2s; }
+  .column .num small { font-size: 18px; font-weight: 700; }
+  .column .cap { position: absolute; top: 72px; left: 8px; right: 8px; text-align: center; font-size: 12px; font-weight: 600;
+    color: var(--capc, rgba(255,255,255,.6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .column .ico { position: absolute; bottom: 20px; left: 0; right: 0; display: grid; place-items: center; color: var(--numc, #fff); opacity: .8; }
+  .column.dragging .fill { transition: none; }
+
+  .favs { display: flex; gap: 6px; padding: 0 18px 12px; overflow-x: auto; scrollbar-width: none; flex: none; }
+  .favs::-webkit-scrollbar { display: none; }
+  .fav { width: 70px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .fav .ring { width: 58px; height: 58px; border-radius: 50%; border: 2px solid transparent; display: grid; place-items: center; transition: border-color .2s; }
+  .fav.sel .ring { border-color: #fff; }
+  .fav .sw { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); }
+  .fav.add .ring { border: 2px dashed rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
+  .fav span { color: rgba(255,255,255,.75); font-size: 11px; font-weight: 600; max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .dock { flex: none; max-height: min(62dvh, calc(100dvh - 330px)); display: flex; flex-direction: column; background: #131317; border-radius: 32px 32px 0 0;
+    border: 1px solid rgba(255,255,255,.07); border-bottom: 0; overflow: hidden; }
+  .panels { overflow-y: auto; padding: 20px 20px 16px; }
+  .panel { display: none; animation: fade .18s; }
+  .panel.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .ptitle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .ptitle h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .hint { color: #6a6a74; font-size: 12px; }
+  nav { display: flex; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.08); background: #101013; }
+  nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #7d7d88; font-size: 11px; font-weight: 700; }
+  nav .pill { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; position: relative; transition: background .16s; }
+  nav button.on { color: #fff; }
+  nav button.on .pill { background: rgba(255,255,255,.15); }
+  nav .badge { position: absolute; top: 3px; right: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: none; }
+  nav .badge.show { display: block; }
+  nav .badge.sleep { background: #8c9eff; }
+
+  .segment { display: flex; background: rgba(255,255,255,.06); border-radius: 16px; padding: 4px; gap: 4px; }
+  .segment button { flex: 1; padding: 10px; border-radius: 12px; color: #ccc; font-weight: 700; font-size: 13px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+  .segment button svg { width: 16px; height: 16px; }
+  .segment button.on { background: #fff; color: #000; }
+
+  .wheelwrap { display: flex; justify-content: center; padding: 18px 0 4px; }
+  .wheel { position: relative; width: 180px; height: 180px; border-radius: 50%; touch-action: none; cursor: crosshair;
+    background: radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .wheel .shade { position: absolute; inset: 0; border-radius: 50%; background: #000; pointer-events: none; }
+  .thumb { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+  .sliders { padding-top: 16px; display: grid; gap: 16px; }
+  .slider label { display: flex; justify-content: space-between; color: #9a9aa4; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  .slider label b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; border-radius: 17px; margin: 0; background: var(--track, #333);
+    border: 1px solid rgba(255,255,255,.1); touch-action: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: var(--thumb, #fff);
+    border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.55); cursor: grab; }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--thumb, #fff); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.55); }
+  .presets { display: flex; gap: 4px; padding-top: 18px; overflow-x: auto; scrollbar-width: none; }
+  .presets button { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 2px solid transparent; display: grid; place-items: center; }
+  .presets button.sel { border-color: #fff; }
+  .presets i { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); display: block; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .sw { height: 52px; border-radius: 14px; }
-  .small button { font-size: 13px; padding: 14px 4px; }
-  #scenes { max-height: 260px; overflow-y: auto; }
-  .fav { position: relative; display: flex; align-items: center; gap: 8px; font-size: 13px; text-align: left; }
-  .fav i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #444; }
-  .fav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fav .x { font-weight: 400; color: #fff; text-align: center; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border-radius: 50%;
-            background: #a33; font-size: 12px; line-height: 22px; display: none; }
-  .editing .fav .x { display: block; }
-  #timerState { color: var(--c); font-weight: 600; filter: brightness(2.5); }
+  .tile { padding: 3px; border-radius: 24px; border: 2px solid transparent; transition: border-color .2s; }
+  .tile.sel { border-color: #fff; }
+  .white { height: 74px; border-radius: 19px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; color: #1a1206; }
+  .white svg { width: 26px; height: 26px; opacity: .75; }
+  .white b { display: block; font-size: 16px; font-weight: 800; }
+  .white small { color: #5a4425; font-size: 12px; font-weight: 600; }
+  .scene { position: relative; height: 84px; width: 100%; border-radius: 19px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+  .scene .si { width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,.22); display: grid; place-items: center; }
+  .scene .si svg { width: 17px; height: 17px; }
+  .scene b { font-size: 13px; font-weight: 800; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+  .scene .chk { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #000; display: none; place-items: center; }
+  .scene .chk svg { width: 14px; height: 14px; stroke-width: 3; }
+  .tile.sel .chk { display: grid; }
+
+  .music { display: flex; flex-direction: column; align-items: center; }
+  .micwrap { width: 116px; height: 116px; display: grid; place-items: center; position: relative; margin: 4px 0 6px; }
+  .micring { position: absolute; width: 96px; height: 96px; border-radius: 50%; background: var(--c); opacity: 0; transition: transform .08s, opacity .2s; }
+  .mic { position: relative; width: 88px; height: 88px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .mic svg { width: 34px; height: 34px; }
+  .mic.live { background: var(--c); color: var(--ink); }
+  .music .seg2 { align-self: stretch; margin-top: 14px; }
+  .music .slider { align-self: stretch; margin-top: 14px; }
+  .mstate { font-size: 15px; font-weight: 700; }
+  .error { color: #ff8a80; font-size: 13px; margin-top: 8px; text-align: center; }
+
+  .sleep { text-align: center; }
+  .sleepicon { width: 64px; height: 64px; border-radius: 50%; background: rgba(140,158,255,.14); color: #8c9eff; display: grid; place-items: center; margin: 0 auto 10px; }
+  .sleepicon svg { width: 28px; height: 28px; }
+  .chips { display: flex; gap: 10px; margin-top: 18px; }
+  .chip { flex: 1; height: 84px; border-radius: 22px; background: rgba(140,158,255,.12); border: 1px solid rgba(140,158,255,.28); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .chip b { font-size: 26px; font-weight: 800; }
+  .chip small { color: #9fa8da; font-size: 12px; font-weight: 600; }
+  .ringwrap { position: relative; width: 170px; height: 170px; margin: 0 auto; }
+  .ringwrap svg { width: 170px; height: 170px; transform: rotate(-90deg); }
+  .ringwrap circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+  .countdown { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
+  .countdown b { font-size: 42px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .countdown small { color: #9fa8da; font-size: 12px; font-weight: 600; }
+  .muted { color: #8b8b95; font-size: 13px; line-height: 18px; margin: 4px 0 0; }
+
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 16px; font-weight: 700; font-size: 15px;
+    background: rgba(255,255,255,.08); flex: 1; }
+  .btn.primary { background: #fff; color: #000; }
+  .btn.danger { background: #ff5252; color: #fff; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:disabled { opacity: .35; }
+  .row { display: flex; gap: 10px; }
+
+  .sheetwrap { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+  .sheetwrap .back { position: absolute; inset: 0; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .2s; }
+  .sheetwrap .sheet { position: relative; width: 100%; max-width: 520px; margin: 0 auto; background: #17171b; border-radius: 28px 28px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+    transform: translateY(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); max-height: 88dvh; overflow-y: auto; }
+  .sheetwrap.open { pointer-events: auto; }
+  .sheetwrap.open .back { opacity: 1; }
+  .sheetwrap.open .sheet { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 0 auto 14px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
+  .card { background: rgba(255,255,255,.05); border-radius: 18px; padding: 6px 16px; margin-top: 14px; }
+  .kv { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
+  .kv:last-child { border: 0; }
+  .kv span { color: #8b8b95; }
+  .kv b { font-weight: 600; text-align: right; word-break: break-all; }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; margin-right: 6px; vertical-align: -2px; }
+  .bars i { width: 4px; border-radius: 1px; background: rgba(255,255,255,.2); }
+  .bars i.on { background: #5ee07a; }
+  .bulbrow { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; margin-top: 10px; background: rgba(255,255,255,.05); width: 100%; text-align: left; }
+  .bulbrow.sel { background: rgba(255,255,255,.13); }
+  .bulbrow b { display: block; font-size: 16px; }
+  .bulbrow small { color: #8b8b95; font-size: 12px; }
+  .bulbrow .grow { flex: 1; min-width: 0; }
+  .bulbrow .edit { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+  .bulbrow .edit svg { width: 16px; height: 16px; }
+  .section { color: #8b8b95; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; margin: 22px 0 0; }
+  .favhead { display: flex; align-items: center; gap: 14px; }
+  .favhead i { width: 52px; height: 52px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,.15); }
+  .action { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 16px; font-weight: 600; text-align: left; }
+  .action:last-child { border: 0; }
+  .action.red { color: #ff6b6b; }
+  .action .grow { flex: 1; }
+  .action .mini { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+  .action .mini:disabled { opacity: .3; }
+  input.text { width: 100%; height: 52px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff;
+    font: inherit; font-size: 17px; padding: 0 16px; margin: 16px 0; outline: none; }
+  input.text:focus { border-color: rgba(255,255,255,.4); }
+
+  .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .modal.open { opacity: 1; pointer-events: auto; }
+  .modal .box { width: 100%; max-width: 360px; background: #1c1c21; border-radius: 26px; padding: 24px; border: 1px solid rgba(255,255,255,.08); transform: scale(.95); transition: transform .15s; }
+  .modal.open .box { transform: none; }
+  .modal .ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,82,82,.15); color: #ff6b6b; margin-bottom: 14px; }
+  .modal .ic.info { background: rgba(130,177,255,.15); color: #82b1ff; }
+  .modal h4 { margin: 0; font-size: 19px; font-weight: 800; }
+  .modal p { color: #a0a0aa; font-size: 14px; line-height: 20px; margin: 8px 0 20px; }
+
+  #toast { position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 20px); background: #2a2a31; color: #fff; padding: 12px 18px; border-radius: 14px;
+    font-size: 14px; font-weight: 600; opacity: 0; transition: .2s; pointer-events: none; z-index: 30; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #empty { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; background: #0b0b0f; }
+  #empty.show { display: flex; }
+  #empty .big { width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.06); display: grid; place-items: center; color: #8b8b95; }
+  #empty .big svg { width: 48px; height: 48px; }
+  #empty h2 { margin: 16px 0 6px; font-size: 22px; font-weight: 800; }
+  #empty p { color: #8b8b95; max-width: 320px; font-size: 14px; line-height: 20px; margin: 0; }
+  #empty .btn { flex: none; padding: 0 28px; margin-top: 20px; }
+  a { color: #82b1ff; font-weight: 600; text-decoration: none; }
+
+  @media (min-width: 700px) {
+    #app { padding: 24px 0; height: 100dvh; }
+    .dock { border-radius: 32px; border-bottom: 1px solid rgba(255,255,255,.07); }
+    nav { padding-bottom: 10px; }
+  }
+  @media (min-width: 900px) and (min-height: 520px) {
+    #app { max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 36px;
+      grid-template-rows: auto minmax(0, 1fr) auto; padding: 32px 28px; }
+    .top { grid-column: 1; grid-row: 1; }
+    .hero { grid-column: 1; grid-row: 2; }
+    .column { height: min(380px, 100%); width: 150px; }
+    .halo { width: 440px; height: 440px; }
+    .favs { grid-column: 1; grid-row: 3; justify-content: center; padding-bottom: 0; }
+    .dock { grid-column: 2; grid-row: 1 / 4; max-height: none; align-self: center; height: min(100%, 680px); }
+    .panels { flex: 1; }
+  }
 </style>
 </head>
-<body>
-<h1>Bulb <span id="msg">connecting…</span></h1>
-<div class="orb" id="orb"></div>
-<div id="now"></div>
-<button id="power">Turn off</button>
+<body class="off">
+<div id="glow"></div>
+<div id="app">
+  <header class="top">
+    <button class="title" id="title" aria-label="Bulb details">
+      <h1><span id="name">Glow</span><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></h1>
+      <div class="status" id="status"><i class="dot"></i><span id="statusText">Connecting…</span></div>
+    </button>
+    <button class="power" id="power" aria-label="Power"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></button>
+  </header>
 
-<h2>Brightness <span id="lv"></span></h2>
-<input type="range" id="level" min="1" max="100" value="10">
+  <section class="hero">
+    <div class="halo"></div>
+    <div class="column" id="column" role="slider" aria-label="Brightness" aria-valuemin="1" aria-valuemax="100" tabindex="0">
+      <div class="fill"></div>
+      <div class="num" id="pct">–</div>
+      <div class="cap" id="cap"></div>
+      <div class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></div>
+    </div>
+  </section>
 
-<h2>Favourites <span><button id="saveFav">+ Save</button> <button id="editFav">Edit</button></span></h2>
-<div class="grid3" id="favs"></div>
+  <div class="favs" id="favs"></div>
 
-<h2>Colour</h2>
-<input type="color" id="color" value="#006400">
-<div class="grid" id="presets" style="margin-top:10px"></div>
+  <section class="dock">
+    <div class="panels">
+      <div class="panel on" data-tab="colour">
+        <div class="segment" id="colourMode">
+          <button data-mode="wheel" class="on">Wheel</button><button data-mode="sliders">Sliders</button>
+        </div>
+        <div id="wheelBox" class="wheelwrap"><div class="wheel" id="wheel"><div class="shade" id="shade"></div><div class="thumb" id="wthumb"></div></div></div>
+        <div id="sliderBox" class="sliders" hidden>
+          <div class="slider"><label>Hue <b id="hv"></b></label><input type="range" id="h" min="0" max="359"></div>
+          <div class="slider"><label>Saturation <b id="sv"></b></label><input type="range" id="s" min="0" max="100"></div>
+          <div class="slider"><label>Depth <b id="vv"></b></label><input type="range" id="v" min="1" max="100"></div>
+        </div>
+        <div class="presets" id="presets"></div>
+      </div>
 
-<h2>White</h2>
-<div class="grid small">
-  <button data-k="2200">Candle</button><button data-k="2700">Warm</button>
-  <button data-k="4000">Neutral</button><button data-k="6500">Daylight</button>
+      <div class="panel" data-tab="white">
+        <div class="slider"><label>Warm <b id="kv"></b><span>Cool</span></label><input type="range" id="kelvin" min="2200" max="6500" step="50"></div>
+        <div class="grid2" id="whites"></div>
+      </div>
+
+      <div class="panel" data-tab="scenes">
+        <div class="grid3" id="scenes"></div>
+      </div>
+
+      <div class="panel" data-tab="music">
+        <div class="music">
+          <div class="micwrap"><div class="micring" id="micring"></div>
+            <button class="mic" id="mic" aria-label="Start music mode"></button></div>
+          <div class="mstate" id="mstate">Tap to listen</div>
+          <div class="hint" id="mhint">Uses the microphone of the computer running Glow</div>
+          <div class="error" id="merr" hidden></div>
+          <div class="segment seg2" id="mstyle"><button data-style="pulse" class="on">Pulse</button><button data-style="shift">Colour shift</button></div>
+          <div class="slider"><label>Sensitivity <b id="msv"></b></label><input type="range" id="msens" min="0" max="100"></div>
+        </div>
+      </div>
+
+      <div class="panel" data-tab="sleep">
+        <div class="sleep" id="sleepBox"></div>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </section>
 </div>
 
-<h2>Scenes</h2>
-<div class="grid3 small" id="scenes"></div>
-
-<h2>Sleep timer <span id="timerState"></span></h2>
-<div class="grid small" id="timer">
-  <button data-m="15">15 min</button><button data-m="30">30 min</button>
-  <button data-m="60">60 min</button><button data-m="0">Cancel</button>
+<div class="sheetwrap" id="sheet"><div class="back"></div><div class="sheet"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="empty">
+  <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></div>
+  <h2>No bulb found</h2>
+  <p>Make sure the bulb is switched on and on the same Wi-Fi as the computer running Glow.</p>
+  <button class="btn primary" id="emptyScan">Search again</button>
+  <p style="margin-top:18px">Brand-new bulb? Connect it to Wi-Fi with the <a href="https://play.google.com/store/apps/details?id=com.wizconnected.wiz2" target="_blank" rel="noopener">WiZ app</a> first, and turn on <i>Allow local communication</i> in its settings.</p>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const PRESETS = ["#001400", "#006400", "#00ff00", "#ff0000", "#ff6a00", "#ffd000", "#0040ff", "#8000ff"];
-const TEMP_HEX = { 2200: "#ffb35c", 2700: "#ffc887", 4000: "#ffe8cc", 6500: "#eef3ff" };
-let on = true, timer, last = null, scenes = {}, timerEnd = null;
-
-const hex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const level = () => +$("level").value;
-
-function render(label) {
-  $("orb").classList.toggle("off", !on);
-  $("power").textContent = on ? "Turn off" : "Turn on";
-  $("lv").textContent = level() + "%";
-  if (label !== undefined) $("now").textContent = label;
-}
-function setGlow(c) { document.documentElement.style.setProperty("--c", c); }
-
-async function api(path, body) {
-  try {
-    const r = await fetch(path, body === undefined ? {} :
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await r.json();
-    $("msg").textContent = r.ok ? "" : (data.error || "error");
-    return r.ok ? data : null;
-  } catch { $("msg").textContent = "server offline"; return null; }
-}
-
-// Applies a "look" ({r,g,b} | {temp} | {sceneId}) at the current level.
-function apply(look, label) {
-  last = { ...look };
-  delete last.name;
-  if (look.level !== undefined) $("level").value = look.level;
-  if (look.r !== undefined) { $("color").value = hex(look.r, look.g, look.b); setGlow($("color").value); }
-  else if (look.temp) setGlow(TEMP_HEX[look.temp] || "#ffe8cc");
-  else if (look.sceneId) setGlow("#b088ff");
-  on = true; render(label || "");
-  clearTimer(); send();
-}
-function send() {
-  clearTimeout(timer);
-  timer = setTimeout(() => api("/api/set", { ...last, level: level() }), 120);
-}
-
-$("power").onclick = () => { on = !on; render(); clearTimer(); api("/api/set", { state: on }); };
-$("level").oninput = () => { render(); if (last) { on = true; render(); clearTimer(); send(); }
-                             else api("/api/set", { level: level() }); };
-$("color").oninput = () => { const [r, g, b] = rgb($("color").value); apply({ r, g, b }, "Colour"); };
-
-PRESETS.forEach(c => {
-  const b = document.createElement("button");
-  b.className = "sw"; b.style.background = c;
-  b.onclick = () => { const [r, g, b2] = rgb(c); apply({ r, g, b: b2 }, "Colour"); };
-  $("presets").appendChild(b);
-});
-document.querySelectorAll("[data-k]").forEach(b =>
-  b.onclick = () => apply({ temp: +b.dataset.k }, b.textContent + " white"));
-
-// ---- scenes
-api("/api/scenes").then(list => {
-  (list || []).forEach(s => {
-    scenes[s.id] = s.name;
-    const b = document.createElement("button");
-    b.textContent = s.name;
-    b.onclick = () => apply({ sceneId: s.id }, "Scene: " + s.name);
-    $("scenes").appendChild(b);
-  });
-});
-
-// ---- favourites
-function favColour(f) {
-  if (f.r !== undefined) return hex(f.r, f.g, f.b);
-  if (f.temp) return TEMP_HEX[f.temp] || "#ffe8cc";
-  return "#b088ff";
-}
-function renderFavs(favs) {
-  $("favs").innerHTML = "";
-  favs.forEach((f, i) => {
-    const b = document.createElement("button");
-    b.className = "fav";
-    b.innerHTML = `<i></i><span></span><b class="x">✕</b>`;
-    b.querySelector("i").style.background = favColour(f);
-    b.querySelector("span").textContent = f.name;
-    b.onclick = e => {
-      if (e.target.classList.contains("x")) {
-        e.stopPropagation();
-        if (confirm(`Delete "${f.name}"?`)) api("/api/favs/delete", { index: i }).then(r => r && renderFavs(r));
-      } else apply(f, "★ " + f.name);
-    };
-    $("favs").appendChild(b);
-  });
-}
-api("/api/favs").then(f => f && renderFavs(f));
-$("saveFav").onclick = () => {
-  if (!last) return alert("Pick a colour, white or scene first.");
-  const name = prompt("Name this favourite:");
-  if (name) api("/api/favs", { ...last, level: level(), name }).then(r => r && renderFavs(r));
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const ICONS = {
+  palette: '<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  sparkles: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  lamp: '<path d="M8 2h8l4 10H4L8 2Z"/><path d="M12 12v6"/><path d="M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2H8Z"/>',
+  sunmed: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M18.36 5.64l-.7.7M6.34 17.66l-.7.7M5.64 5.64l.7.7M17.66 17.66l.7.7"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  tree: '<path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 22v-3"/>',
+  party: '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+  tv: '<rect width="20" height="15" x="2" y="7" rx="2"/><path d="m17 2-5 5-5-5"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
 };
-$("editFav").onclick = () => {
-  const editing = $("favs").classList.toggle("editing");
-  $("editFav").textContent = editing ? "Done" : "Edit";
-};
+const SCENE_ICON = { 1: 'waves', 2: 'heart', 4: 'party', 5: 'flame', 7: 'tree', 9: 'sun', 10: 'moon', 14: 'moon', 18: 'tv', 19: 'leaf', 20: 'leaf', 23: 'waves', 24: 'tree', 26: 'party', 29: 'flame', 31: 'music' };
+const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[n] || ICONS.sparkles}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---- sleep timer
-function showTimer(t) {
-  timerEnd = t && t.active ? Date.now() + t.remaining * 1000 : null;
-  tick();
+// ------------------------------------------------------------ colour helpers
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+const hex = (r, g, b) => '#' + [r, g, b].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join('');
+const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function hsvToRgb(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [Math.round(f(5) * 255), Math.round(f(3) * 255), Math.round(f(1) * 255)];
 }
-function clearTimer() { timerEnd = null; tick(); }
-function tick() {
-  if (!timerEnd) { $("timerState").textContent = ""; return; }
-  const s = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
-  $("timerState").textContent = s ? `off in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
-  if (!s) { timerEnd = null; on = false; render(); }
+function rgbToHsv(r, g, b) {
+  const R = r / 255, G = g / 255, B = b / 255, mx = Math.max(R, G, B), d = mx - Math.min(R, G, B);
+  let h = 0;
+  if (d) h = mx === R ? 60 * (((G - B) / d) % 6) : mx === G ? 60 * ((B - R) / d + 2) : 60 * ((R - G) / d + 4);
+  return [(h + 360) % 360, mx ? d / mx : 0, mx];
 }
-setInterval(tick, 1000);
-document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
-  const m = +b.dataset.m;
-  api("/api/timer", m ? { minutes: m } : { cancel: true }).then(t => t && showTimer(t));
-});
-
-// ---- initial state
-api("/api/status").then(s => {
-  if (!s) return;
-  on = s.state;
-  if (s.dimming) $("level").value = s.dimming;
-  if (s.sceneId) { last = { sceneId: s.sceneId }; setGlow("#b088ff"); render("Scene: " + (scenes[s.sceneId] || s.sceneId)); }
-  else if (s.temp) { last = { temp: s.temp }; setGlow(TEMP_HEX[s.temp] || "#ffe8cc"); render(s.temp + " K white"); }
-  else if (s.r !== undefined) {
-    last = { r: s.r, g: s.g, b: s.b };
-    $("color").value = hex(s.r, s.g, s.b); setGlow($("color").value); render("");
+function kelvinColor(k) {
+  const st = [[2200, [255, 169, 77]], [2700, [255, 200, 135]], [4000, [255, 232, 204]], [5000, [255, 244, 234]], [6500, [223, 233, 255]]];
+  for (let i = 1; i < st.length; i++) if (k <= st[i][0]) {
+    const [k0, c0] = st[i - 1], [k1, c1] = st[i], t = Math.max(0, (k - k0) / (k1 - k0));
+    return hex(...c0.map((v, j) => v + (c1[j] - v) * t));
   }
-  showTimer(s.timer);
-});
-render();
+  return '#dfe9ff';
+}
+function colourName(r, g, b) {
+  const [h, s, v] = rgbToHsv(r, g, b);
+  if (s < 0.12) return v > 0.85 ? 'White' : v < 0.2 ? 'Black' : 'Grey';
+  const hues = [[12, 'Red'], [35, 'Orange'], [52, 'Amber'], [68, 'Yellow'], [95, 'Lime'], [150, 'Green'], [172, 'Teal'], [195, 'Cyan'], [222, 'Sky blue'], [252, 'Blue'], [280, 'Violet'], [310, 'Purple'], [338, 'Magenta'], [352, 'Pink'], [361, 'Red']];
+  const base = hues.find(([lim]) => h < lim)[1];
+  const tone = v < 0.25 ? 'Deep ' : v < 0.55 ? 'Dark ' : s < 0.45 ? 'Soft ' : v > 0.9 && s > 0.85 ? 'Bright ' : '';
+  return tone ? tone + base.toLowerCase() : base;
+}
+function lighten(h, t = 0.35) { return hex(...unhex(h).map(v => v + (255 - v) * t)); }
+const luminance = h => { const [r, g, b] = unhex(h); return (r * 299 + g * 587 + b * 114) / 1000; };
+
+// ------------------------------------------------------------------ state
+let META = { scenes: [], whites: [], presets: [] };
+let S = { on: false, look: null, level: 100, reachable: false, bulb: null, bulbs: [], selected: null, favs: [], timer: { active: false }, music: { active: false } };
+let hsv = [140, 1, 1], kelvin = 2700, tab = localStorage.glowTab || 'colour', colourMode = localStorage.glowMode || 'wheel';
+let touched = 0, timerSync = 0, loaded = false;
+
+const sceneOf = id => META.scenes.find(s => s.id === id);
+function describe(l) {
+  if (!l) return '';
+  if (l.kind === 'scene') return sceneOf(l.sceneId)?.name || 'Scene';
+  if (l.kind === 'temp') return (META.whites.find(w => w.temp === l.temp)?.name || l.temp + ' K') + ' white';
+  return colourName(l.r, l.g, l.b);
+}
+function lookColor(l) {
+  if (!l) return '#888888';
+  if (l.kind === 'scene') return sceneOf(l.sceneId)?.colors[0] || '#b088ff';
+  if (l.kind === 'temp') return kelvinColor(l.temp);
+  return hex(l.r, l.g, l.b);
+}
+function swatchBg(l) {
+  if (l?.kind === 'scene') { const c = sceneOf(l.sceneId)?.colors || ['#888', '#444']; return `linear-gradient(135deg, ${c[0]}, ${c[1]})`; }
+  const c = lookColor(l); return `linear-gradient(135deg, ${lighten(c, .2)}, ${c})`;
+}
+/** A colour bright enough to glow on screen, even for very dark looks. */
+function vivid(l) {
+  if (!l) return '#2bd66b';
+  if (l.kind !== 'rgb') return lookColor(l);
+  const [h, s, v] = rgbToHsv(l.r, l.g, l.b);
+  return hex(...hsvToRgb(h, s, Math.max(v, 0.75)));
+}
+function sameLook(a, b) {
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'scene') return a.sceneId === b.sceneId;
+  if (a.kind === 'temp') return a.temp === b.temp;
+  return a.r === b.r && a.g === b.g && a.b === b.b;
+}
+const favLook = f => f.sceneId ? { kind: 'scene', sceneId: f.sceneId } : f.temp ? { kind: 'temp', temp: f.temp } : { kind: 'rgb', r: f.r, g: f.g, b: f.b };
+
+// -------------------------------------------------------------------- api
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+let inflight = false, queued = null;
+function pushSet(body) {
+  queued = body; touched = Date.now();
+  if (!inflight) flush();
+}
+async function flush() {
+  if (!queued) return;
+  inflight = true;
+  const b = queued; queued = null;
+  try { await api('/api/set', b); S.reachable = true; }
+  catch (e) { toast("The bulb didn't answer"); S.reachable = false; render(); }
+  inflight = false;
+  touched = Date.now();
+  if (queued) flush();
+}
+function stopLocalAutomations() {
+  if (S.music.active) S.music = { ...S.music, active: false };
+  if (S.timer.active) S.timer = { active: false };
+}
+function applyLook(look, level = S.level) {
+  stopLocalAutomations();
+  S.look = look; S.on = true; S.level = clamp(level, 1, 100);
+  adoptLook(look);
+  render();
+  pushSet({ look, level: S.level });
+}
+function setLevel(lv, send = true) {
+  S.level = clamp(lv, 1, 100); S.on = true;
+  render();
+  if (!send) return;
+  stopLocalAutomations();
+  pushSet(S.look ? { look: S.look, level: S.level } : { level: S.level });
+}
+function togglePower() {
+  S.on = !S.on;
+  if (!S.on) stopLocalAutomations();
+  render();
+  pushSet({ state: S.on });
+}
+function adoptLook(l) {
+  if (!l) return;
+  if (l.kind === 'rgb') { const [h, s, v] = rgbToHsv(l.r, l.g, l.b); if (s > 0.01 && v > 0.01) hsv[0] = h; hsv[1] = s; hsv[2] = v; }
+  if (l.kind === 'temp') kelvin = l.temp;
+}
+
+async function refresh(force) {
+  if (!force && Date.now() - touched < 2500) return;
+  try {
+    const st = await api('/api/state');
+    if (!force && Date.now() - touched < 2500) return;
+    S = { ...S, ...st };
+    adoptLook(S.look);
+    timerSync = Date.now();
+    loaded = true;
+    $('#empty').classList.toggle('show', !S.bulb);
+    render();
+  } catch (e) {
+    S.reachable = false; render();
+  }
+}
+
+// ----------------------------------------------------------------- render
+function render() {
+  const c = vivid(S.look);
+  const on = S.on && S.reachable;
+  document.body.classList.toggle('off', !on);
+  const root = document.documentElement.style;
+  root.setProperty('--c', c);
+  root.setProperty('--c2', lighten(c));
+  root.setProperty('--ink', luminance(c) > 150 ? '#000' : '#fff');
+  $('#name').textContent = S.bulb?.name || 'Glow';
+  document.title = S.bulb ? `${S.bulb.name} · Glow` : 'Glow';
+  const st = $('#status');
+  st.classList.toggle('bad', loaded && !S.reachable);
+  $('#statusText').textContent = !loaded ? 'Connecting…' : !S.reachable ? 'Not reachable' :
+    !S.on ? 'Off' : S.music.active ? 'Music mode' : S.timer.active ? `On · fading to sleep` : `On · ${describe(S.look)}`;
+
+  const col = $('#column');
+  const frac = on ? S.level / 100 : 0.0;
+  col.style.setProperty('--h', (frac * 100) + '%');
+  col.setAttribute('aria-valuenow', S.level);
+  const light = on && frac > 0.55 && luminance(lighten(c)) > 150;
+  col.style.setProperty('--numc', light ? 'rgba(0,0,0,.78)' : '#fff');
+  col.style.setProperty('--capc', light ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.6)');
+  $('#pct').innerHTML = on ? `${S.level}<small>%</small>` : (loaded && !S.reachable ? '–' : 'Off');
+  $('#cap').textContent = on ? describe(S.look) : '';
+
+  renderFavs();
+  renderColour();
+  $('#kelvin').value = kelvin;
+  $('#kv').textContent = kelvin + ' K';
+  $('#kelvin').style.setProperty('--thumb', kelvinColor(kelvin));
+  $$('#whites .tile').forEach(t => t.classList.toggle('sel', S.look?.kind === 'temp' && S.look.temp === +t.dataset.temp));
+  $$('#scenes .tile').forEach(t => t.classList.toggle('sel', S.look?.kind === 'scene' && S.look.sceneId === +t.dataset.id));
+  renderMusic();
+  renderSleep();
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#nav [data-tab=music] .badge').classList.toggle('show', !!S.music.active);
+  $('#nav [data-tab=sleep] .badge').classList.toggle('show', !!S.timer.active);
+}
+
+function renderFavs() {
+  const box = $('#favs');
+  const key = JSON.stringify(S.favs);
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = S.favs.map((f, i) => `<button class="fav" data-i="${i}" title="Hold to edit"><div class="ring"><div class="sw" style="background:${swatchBg(favLook(f))}"></div></div><span>${esc(f.name)}</span></button>`).join('')
+      + `<button class="fav add" id="favAdd" title="Save the current look"><div class="ring">${icon('plus')}</div><span>Save</span></button>`;
+    $$('#favs .fav:not(.add)').forEach(bindFav);
+    $('#favAdd').onclick = saveFav;
+  }
+  $$('#favs .fav:not(.add)').forEach(el => {
+    const f = S.favs[+el.dataset.i];
+    el.classList.toggle('sel', S.on && sameLook(favLook(f), S.look) && f.level === S.level);
+  });
+}
+
+function renderColour() {
+  $('#wheelBox').hidden = colourMode !== 'wheel';
+  $('#sliderBox').hidden = colourMode !== 'sliders';
+  $$('#colourMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === colourMode));
+  const [h, s, v] = hsv, cur = hex(...hsvToRgb(h, s, v));
+  const r = 90, th = $('#wthumb');
+  th.style.left = (r + r * s * Math.sin(h * Math.PI / 180)) + 'px';
+  th.style.top = (r - r * s * Math.cos(h * Math.PI / 180)) + 'px';
+  th.style.background = hex(...hsvToRgb(h, s, 1));
+  $('#shade').style.opacity = 0;
+  $('#h').value = Math.round(h); $('#s').value = Math.round(s * 100); $('#v').value = Math.max(1, Math.round(v * 100));
+  $('#hv').textContent = Math.round(h) + '°'; $('#sv').textContent = Math.round(s * 100) + '%'; $('#vv').textContent = Math.round(v * 100) + '%';
+  $('#h').style.setProperty('--track', `linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 360].map(x => hex(...hsvToRgb(x % 360, 1, 1))).join(',')})`);
+  $('#s').style.setProperty('--track', `linear-gradient(90deg, ${hex(...hsvToRgb(h, 0, Math.max(v, .6)))}, ${hex(...hsvToRgb(h, 1, Math.max(v, .6)))})`);
+  $('#v').style.setProperty('--track', `linear-gradient(90deg, #000, ${hex(...hsvToRgb(h, s, 1))})`);
+  ['#h', '#s', '#v'].forEach(id => $(id).style.setProperty('--thumb', cur));
+  $$('#presets button').forEach(b => b.classList.toggle('sel', S.look?.kind === 'rgb' && hex(S.look.r, S.look.g, S.look.b) === b.dataset.c));
+}
+
+function renderMusic() {
+  const m = S.music;
+  $('#mic').innerHTML = icon(m.active ? 'stop' : 'mic');
+  $('#mic').classList.toggle('live', !!m.active);
+  $('#mic').setAttribute('aria-label', m.active ? 'Stop music mode' : 'Start music mode');
+  $('#mstate').textContent = m.active ? 'Listening…' : 'Tap to listen';
+  const err = $('#merr'); err.hidden = !m.error || m.active; err.textContent = m.error || '';
+  $$('#mstyle button').forEach(b => b.classList.toggle('on', b.dataset.style === (m.style || 'pulse')));
+  const sens = Math.round((m.sensitivity ?? 0.6) * 100);
+  if (document.activeElement !== $('#msens')) $('#msens').value = sens;
+  $('#msv').textContent = $('#msens').value + '%';
+  $('#msens').style.setProperty('--track', 'linear-gradient(90deg, #2a2a30, #fff)');
+  const ring = $('#micring');
+  ring.style.opacity = m.active ? 0.35 + (m.level || 0) * 0.5 : 0;
+  ring.style.transform = `scale(${m.active ? 1 + (m.level || 0) * 0.22 : 1})`;
+}
+
+function renderSleep() {
+  const t = S.timer, box = $('#sleepBox');
+  if (t.active) {
+    const left = Math.max(0, t.remaining - Math.floor((Date.now() - timerSync) / 1000));
+    const total = (t.minutes || 30) * 60, C = 2 * Math.PI * 76;
+    const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+    if (!box.querySelector('.ringwrap')) {
+      box.innerHTML = `<div class="ringwrap"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="76" stroke="rgba(140,158,255,.15)"/><circle id="sring" cx="85" cy="85" r="76" stroke="#8c9eff" stroke-dasharray="${C}"/></svg>
+        <div class="countdown"><b id="cd"></b><small>until lights out</small></div></div>
+        <p class="muted">Dimming gently, then switching off.</p>
+        <div class="row" style="margin-top:16px"><button class="btn" id="sleepCancel">Cancel timer</button></div>`;
+      $('#sleepCancel').onclick = async () => { S.timer = { active: false }; render(); try { S.timer = await api('/api/timer', { cancel: true }); } catch (e) { toast(e.message); } render(); };
+    }
+    $('#cd').textContent = `${mm}:${ss}`;
+    $('#sring').style.strokeDashoffset = C * (1 - left / total);
+  } else if (!box.querySelector('.chips')) {
+    box.innerHTML = `<div class="sleepicon">${icon('moon')}</div><h2 style="margin:0;font-size:17px">Sleep timer</h2>
+      <p class="muted">Fades the light to dark over the time you pick, then switches it off. Keeps running even if you close this page.</p>
+      <div class="chips">${[15, 30, 45, 60].map(m => `<button class="chip" data-m="${m}"><b>${m}</b><small>min</small></button>`).join('')}</div>`;
+    $$('#sleepBox .chip').forEach(b => b.onclick = async () => {
+      if (!S.on) return toast('Turn the light on first');
+      try { S.music.active = false; S.timer = await api('/api/timer', { minutes: +b.dataset.m }); timerSync = Date.now(); render(); }
+      catch (e) { toast(e.message); }
+    });
+  }
+}
+
+// ---------------------------------------------------------------- building
+function build() {
+  const tabs = [['colour', 'Colour', 'palette'], ['white', 'White', 'sun'], ['scenes', 'Scenes', 'sparkles'], ['music', 'Music', 'music'], ['sleep', 'Sleep', 'moon']];
+  $('#nav').innerHTML = tabs.map(([k, l, i]) => `<button data-tab="${k}"><div class="pill">${icon(i)}<i class="badge${k === 'sleep' ? ' sleep' : ''}"></i></div>${l}</button>`).join('');
+  $$('#nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $('#presets').innerHTML = META.presets.map(p => `<button data-c="${p}" aria-label="${p}"><i style="background:${p}"></i></button>`).join('');
+  $$('#presets button').forEach(b => b.onclick = () => applyLook({ kind: 'rgb', ...Object.fromEntries(unhex(b.dataset.c).map((v, i) => ['rgb'[i], v])) }));
+  const wicons = ['flame', 'lamp', 'sunmed', 'sun'];
+  $('#whites').innerHTML = META.whites.map((w, i) => `<button class="tile" data-temp="${w.temp}"><div class="white" style="background:linear-gradient(135deg, ${lighten(w.color, .3)}, ${w.color})">${icon(wicons[i])}<div><b>${w.name}</b><small>${w.temp} K</small></div></div></button>`).join('');
+  $$('#whites .tile').forEach(t => t.onclick = () => { kelvin = +t.dataset.temp; applyLook({ kind: 'temp', temp: kelvin }); });
+  $('#scenes').innerHTML = META.scenes.map(s => `<button class="tile" data-id="${s.id}"><div class="scene" style="background:linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})"><div class="si">${icon(SCENE_ICON[s.id] || 'sparkles')}</div><b>${s.name}</b><span class="chk">${icon('check')}</span></div></button>`).join('');
+  $$('#scenes .tile').forEach(t => t.onclick = () => applyLook({ kind: 'scene', sceneId: +t.dataset.id }));
+  $('#kelvin').style.setProperty('--track', `linear-gradient(90deg, ${[2200, 2700, 3500, 4000, 5000, 6500].map(kelvinColor).join(',')})`);
+  showTab(tab, true);
+}
+
+function showTab(t, quiet) {
+  tab = t; localStorage.glowTab = t;
+  $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.tab === t));
+  if (!quiet) render();
+}
+
+// --------------------------------------------------------------- controls
+function bindColumn() {
+  const col = $('#column');
+  let start = null;
+  col.addEventListener('pointerdown', e => {
+    col.setPointerCapture(e.pointerId);
+    start = { y: e.clientY, level: S.on ? S.level : 1 };
+    col.classList.add('dragging');
+  });
+  col.addEventListener('pointermove', e => {
+    if (!start) return;
+    const h = col.getBoundingClientRect().height;
+    const lv = clamp(start.level - (e.clientY - start.y) / h * 100, 1, 100);
+    if (lv !== S.level || !S.on) setLevel(lv);
+  });
+  const end = () => { start = null; col.classList.remove('dragging'); };
+  col.addEventListener('pointerup', end);
+  col.addEventListener('pointercancel', end);
+  col.addEventListener('wheel', e => { e.preventDefault(); setLevel(S.level + (e.deltaY < 0 ? 1 : -1) * (S.level <= 10 ? 1 : 5)); }, { passive: false });
+  col.addEventListener('keydown', e => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); setLevel(S.level + d * (S.level < 10 || (S.level === 10 && d < 0) ? 1 : 5)); }
+  });
+}
+
+function bindWheel() {
+  const w = $('#wheel');
+  let down = false;
+  const pick = e => {
+    const r = w.getBoundingClientRect(), R = r.width / 2;
+    const dx = e.clientX - r.left - R, dy = e.clientY - r.top - R;
+    hsv[0] = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+    hsv[1] = Math.min(1, Math.hypot(dx, dy) / R);
+    if (hsv[2] < 0.05) hsv[2] = 1;
+    applyLook({ kind: 'rgb', ...rgbObj(hsvToRgb(...hsv)) });
+  };
+  w.addEventListener('pointerdown', e => { down = true; w.setPointerCapture(e.pointerId); pick(e); });
+  w.addEventListener('pointermove', e => down && pick(e));
+  w.addEventListener('pointerup', () => down = false);
+  w.addEventListener('pointercancel', () => down = false);
+}
+const rgbObj = ([r, g, b]) => ({ r, g, b });
+
+function bindSliders() {
+  const onHsv = () => { hsv = [+$('#h').value, $('#s').value / 100, $('#v').value / 100]; applyLook({ kind: 'rgb', ...rgbObj(hsvToRgb(...hsv)) }); };
+  ['#h', '#s', '#v'].forEach(id => $(id).addEventListener('input', onHsv));
+  $('#kelvin').addEventListener('input', () => { kelvin = +$('#kelvin').value; applyLook({ kind: 'temp', temp: kelvin }); });
+  $$('#colourMode button').forEach(b => b.onclick = () => { colourMode = localStorage.glowMode = b.dataset.mode; render(); });
+  $('#power').onclick = togglePower;
+  $('#title').onclick = openDetails;
+  $('#emptyScan').onclick = scan;
+
+  $('#mic').onclick = async () => {
+    try {
+      const body = S.music.active ? { stop: true } : { start: true, style: S.music.style || 'pulse', sensitivity: $('#msens').value / 100 };
+      if (!S.music.active && !S.on) return toast('Turn the light on first');
+      S.music = await api('/api/music', body);
+      if (S.music.active) { S.timer = { active: false }; pollMusic(); } else { touched = 0; refresh(true); }
+      render();
+    } catch (e) { toast(e.message); }
+  };
+  $$('#mstyle button').forEach(b => b.onclick = async () => { S.music.style = b.dataset.style; render(); S.music = await api('/api/music', { style: b.dataset.style }).catch(() => S.music); render(); });
+  $('#msens').addEventListener('input', () => { $('#msv').textContent = $('#msens').value + '%'; });
+  $('#msens').addEventListener('change', async () => { S.music = await api('/api/music', { sensitivity: $('#msens').value / 100 }).catch(() => S.music); render(); });
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || $('#sheet').classList.contains('open') || $('#modal').classList.contains('open')) {
+      if (e.key === 'Escape') { closeSheet(); closeModal(); }
+      return;
+    }
+    if (e.key === ' ' && e.target === document.body) { e.preventDefault(); togglePower(); }
+    if (e.key === '+' || e.key === '=') setLevel(S.level + (S.level < 10 ? 1 : 5));
+    if (e.key === '-') setLevel(S.level - (S.level <= 10 ? 1 : 5));
+    const n = +e.key; if (n >= 1 && n <= 5) showTab(['colour', 'white', 'scenes', 'music', 'sleep'][n - 1]);
+  });
+}
+
+let musicTimer = null;
+function pollMusic() {
+  clearTimeout(musicTimer);
+  if (!S.music.active) return;
+  musicTimer = setTimeout(async () => {
+    try { S.music = await api('/api/music'); } catch (e) { }
+    renderMusic();
+    $('#nav [data-tab=music] .badge').classList.toggle('show', !!S.music.active);
+    if (S.music.active) pollMusic(); else { render(); refresh(true); }
+  }, tab === 'music' && !document.hidden ? 120 : 1500);
+}
+
+// -------------------------------------------------------------- favourites
+function bindFav(el) {
+  let timer = null, long = false;
+  const i = +el.dataset.i;
+  el.addEventListener('pointerdown', () => { long = false; timer = setTimeout(() => { long = true; navigator.vibrate?.(15); openFav(i); }, 480); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => clearTimeout(timer)));
+  el.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(timer); if (!long) openFav(i); long = true; });
+  el.addEventListener('click', () => { if (long) return; const f = S.favs[i]; applyLook(favLook(f), f.level); });
+}
+async function saveFav() {
+  if (!S.look) return toast('Pick a colour first');
+  const name = await promptName('Save favourite', describe(S.look), 'Save');
+  if (!name) return;
+  try { S.favs = await api('/api/favs', { name, look: S.look, level: S.level }); render(); toast(`Saved ${name}`); }
+  catch (e) { toast(e.message); }
+}
+function openFav(i) {
+  const f = S.favs[i], n = S.favs.length;
+  openSheet(`<div class="favhead"><i style="background:${swatchBg(favLook(f))}"></i><div><h3>${esc(f.name)}</h3><div class="hint">Favourite ${i + 1} of ${n} · ${esc(describe(favLook(f)))} · ${f.level}%</div></div></div>
+    <div class="card" style="padding:0 12px">
+      <button class="action" id="fRename">${icon('pencil')}<span class="grow">Rename</span></button>
+      <div class="action">${icon('left')}<span class="grow">Position</span>
+        <button class="mini" id="fLeft" ${i === 0 ? 'disabled' : ''} aria-label="Move left">${icon('left')}</button>
+        <button class="mini" id="fRight" ${i === n - 1 ? 'disabled' : ''} aria-label="Move right">${icon('right')}</button></div>
+      <button class="action red" id="fDelete">${icon('trash')}<span class="grow">Delete</span></button>
+    </div>`);
+  $('#fRename').onclick = async () => {
+    closeSheet();
+    const name = await promptName('Rename favourite', f.name, 'Rename');
+    if (name) { S.favs = await api('/api/favs/rename', { index: i, name }).catch(e => (toast(e.message), S.favs)); render(); }
+  };
+  const move = async to => { S.favs = await api('/api/favs/move', { index: i, to }).catch(e => (toast(e.message), S.favs)); render(); openFav(to); };
+  $('#fLeft').onclick = () => move(i - 1);
+  $('#fRight').onclick = () => move(i + 1);
+  $('#fDelete').onclick = async () => {
+    closeSheet();
+    if (await confirmBox(`Delete ${f.name}?`, 'This favourite will be removed from every device using this Glow server.', 'Delete')) {
+      S.favs = await api('/api/favs/delete', { index: i }).catch(e => (toast(e.message), S.favs)); render();
+    }
+  };
+}
+
+// ----------------------------------------------------------------- details
+async function openDetails() {
+  renderDetails(null);
+  try { renderDetails(await api('/api/info')); } catch (e) { renderDetails({ error: e.message }); }
+}
+function renderDetails(info) {
+  const bars = n => `<span class="bars">${[5, 8, 11, 14].map((h, i) => `<i class="${i < n ? 'on' : ''}" style="height:${h}px"></i>`).join('')}</span>`;
+  const rows = !info ? '<div class="kv"><span>Loading…</span></div>' : info.error ? `<div class="kv"><span>${esc(info.error)}</span></div>` :
+    [['Model', info.model], ['Firmware', info.firmware || '?'], ['IP address', info.ip], ['MAC', info.mac],
+     ['Wi-Fi signal', info.reachable ? bars(info.bars) + info.signal : 'Not reachable']]
+      .map(([k, v]) => `<div class="kv"><span>${k}</span><b>${k === 'Wi-Fi signal' ? v : esc(v)}</b></div>`).join('');
+  const sel = S.bulb?.mac || S.selected;
+  openSheet(`<h3>${esc(S.bulb?.name || 'Bulb')}</h3><div class="hint">${S.reachable ? 'Connected' : 'Not reachable'} · served by this computer</div>
+    <div class="card">${rows}</div>
+    <div class="section">Bulbs on this Wi-Fi</div>
+    ${S.bulbs.map(b => `<div class="bulbrow ${b.mac === sel ? 'sel' : ''}" data-mac="${b.mac}" role="button" tabindex="0">
+        <span class="dot" style="background:${b.mac === sel ? '#5ee07a' : '#55555e'}"></span>
+        <div class="grow"><b>${esc(b.name)}</b><small>${esc(b.ip)}</small></div>
+        <button class="edit" data-rename="${b.mac}" aria-label="Rename">${icon('pencil')}</button></div>`).join('')}
+    <div class="row" style="margin-top:14px"><button class="btn" id="dScan">${icon('search')} Find bulbs</button></div>
+    <p class="muted" style="margin-top:14px">New bulb? Set it up on Wi-Fi with the <a href="https://play.google.com/store/apps/details?id=com.wizconnected.wiz2" target="_blank" rel="noopener">WiZ app</a> and turn on <i>Allow local communication</i>, then tap Find bulbs.</p>`);
+  $$('.bulbrow').forEach(r => r.onclick = async e => {
+    if (e.target.closest('[data-rename]')) return;
+    try { const res = await api('/api/bulbs/select', { mac: r.dataset.mac }); Object.assign(S, res); touched = 0; await refresh(true); openDetails(); }
+    catch (err) { toast(err.message); }
+  });
+  $$('[data-rename]').forEach(b => b.onclick = async () => {
+    const bulb = S.bulbs.find(x => x.mac === b.dataset.rename);
+    closeSheet();
+    const name = await promptName('Rename bulb', bulb.name, 'Rename');
+    if (!name) return;
+    try { Object.assign(S, await api('/api/bulbs/rename', { mac: bulb.mac, name })); await refresh(true); } catch (e) { toast(e.message); }
+  });
+  $('#dScan').onclick = async () => { const n = await scan(); if (n !== null) openDetails(); };
+}
+async function scan() {
+  toast('Looking for bulbs…');
+  try {
+    const r = await api('/api/bulbs/scan', {});
+    Object.assign(S, r);
+    toast(r.bulbs.length ? `Found ${r.bulbs.length} bulb${r.bulbs.length > 1 ? 's' : ''}${r.new ? `, ${r.new} new` : ''}` : 'No bulbs found');
+    await refresh(true);
+    return r.new;
+  } catch (e) { toast(e.message); return null; }
+}
+
+// ---------------------------------------------------------- sheets/modals
+function openSheet(html) {
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').classList.add('open');
+}
+function closeSheet() { $('#sheet').classList.remove('open'); }
+$('#sheet .back').onclick = closeSheet;
+
+let modalDone = null;
+function closeModal(v) { $('#modal').classList.remove('open'); if (modalDone) { const d = modalDone; modalDone = null; d(v); } }
+function promptName(title, initial, ok) {
+  return new Promise(res => {
+    modalDone = res;
+    $('#modalBox').innerHTML = `<h4>${esc(title)}</h4><input class="text" id="mInput" maxlength="30" value="${esc(initial || '')}" autocomplete="off">
+      <div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mYes">${esc(ok)}</button></div>`;
+    $('#modal').classList.add('open');
+    const inp = $('#mInput');
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    const done = () => closeModal(inp.value.trim() || null);
+    $('#mYes').onclick = done;
+    $('#mNo').onclick = () => closeModal(null);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') closeModal(null); };
+  });
+}
+function confirmBox(title, msg, ok, info) {
+  return new Promise(res => {
+    modalDone = res;
+    $('#modalBox').innerHTML = `<div class="ic ${info ? 'info' : ''}">${icon(info ? 'info' : 'trash')}</div><h4>${esc(title)}</h4><p>${esc(msg)}</p>
+      <div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn ${info ? 'primary' : 'danger'}" id="mYes">${esc(ok)}</button></div>`;
+    $('#modal').classList.add('open');
+    $('#mYes').onclick = () => closeModal(true);
+    $('#mNo').onclick = () => closeModal(false);
+  });
+}
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(null); };
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// -------------------------------------------------------------------- boot
+(async function boot() {
+  try { META = await api('/api/meta'); } catch (e) { toast('Glow server not reachable'); }
+  build(); bindColumn(); bindWheel(); bindSliders();
+  render();
+  await refresh(true);
+  if (S.music.active) pollMusic();
+  setInterval(() => refresh(), 3000);
+  setInterval(() => { if (S.timer.active) renderSleep(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(true); pollMusic(); } });
+})();
 </script>
 </body>
 </html>

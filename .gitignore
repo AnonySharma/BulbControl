@@ -15,3 +15,8 @@ app/android/local.properties
 app/modules/*/android/build/
 *.apk
 *.aab
+
+favourites.json
+bulbs.json
+state.json
+*.tmp
