@@ -83,7 +83,7 @@ No account. No cloud. No analytics. Open the app and the light answers.
 2. Open it on your Android phone. Android will ask you to allow installs from your browser or file manager the first time.
 3. Make sure the phone is on the same Wi-Fi as the bulb, open Glow and tap **Find bulbs** if it does not appear straight away.
 
-The APK covers 64-bit and 32-bit ARM phones, which is nearly every Android phone made in the last several years. It is signed with a debug key, which is fine for sideloading but means it is not a Play Store build.
+The APK is universal: it runs on ARM and x86 devices, phones, tablets and emulators alike, which is why it is about 90 MB. It is signed with a debug key, which is fine for sideloading but means it is not a Play Store build.
 
 ## Build it yourself
 
