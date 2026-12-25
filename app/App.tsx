@@ -11,7 +11,7 @@ import Animated, { FadeIn, LinearTransition, useAnimatedStyle, withTiming } from
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import {
-  Activity, BedDouble, Check, ChevronRight, Cog, Disc3, Droplet, Eye, Fish, Flame, Flower2, Ghost, Gift,
+  Activity, BedDouble, Info, Check, ChevronRight, Cog, Disc3, Droplet, Eye, Fish, Flame, Flower2, Ghost, Gift,
   GlassWater, Heart, LayoutGrid, Lamp, Leaf, Lightbulb, Mic, Moon, MoonStar, Music, Palette, PartyPopper, Plus, Power,
   Rainbow, RefreshCw, Sofa, Snowflake, Sparkles, Sprout, Sun, SunDim, SunMedium, Sunrise, Sunset, Target,
   Thermometer, Trees, TreePalm, Tv, Waves, Wifi, WifiOff, type LucideIcon,
@@ -31,6 +31,7 @@ import { LightColumn } from './src/components/LightColumn';
 import { ConfirmModal, NameModal } from './src/components/NameModal';
 import { FavSheet } from './src/components/FavSheet';
 import { AddBulbGuide } from './src/components/AddBulbGuide';
+import { AboutSheet } from './src/components/AboutSheet';
 import WizUdp from './modules/wiz-udp/src';
 
 type Tab = 'colour' | 'white' | 'scenes' | 'music' | 'sleep';
@@ -145,6 +146,7 @@ function Main() {
   const [tab, setTab] = useState<Tab>('colour');
   const [savingFav, setSavingFav] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [about, setAbout] = useState(false);
   const [renaming, setRenaming] = useState<SavedBulb | null>(null);
   const [editingFav, setEditingFav] = useState<string | null>(null);
   const [addingBulb, setAddingBulb] = useState(false);
@@ -782,10 +784,18 @@ function Main() {
               <Text style={styles.sheetBtnText}>Add widget</Text>
             </Pressable>
           </View>
+          <View style={[styles.row, { marginTop: 10 }]}>
+            <Pressable style={styles.sheetBtn} onPress={() => { tap(); setPicker(false); afterModal(() => setAbout(true)); }}
+              accessibilityRole="button" accessibilityLabel="About Glow">
+              <Info size={18} color="#fff" />
+              <Text style={styles.sheetBtnText}>About Glow</Text>
+            </Pressable>
+          </View>
           <Text style={[styles.hint, { textAlign: 'center', marginTop: 10 }]}>Long-press a bulb to forget it</Text>
         </View>
       </Modal>
 
+      <AboutSheet visible={about} onClose={() => setAbout(false)} />
       <NameModal visible={savingFav} title="Save as favourite" initial={describe(look)} onCancel={() => setSavingFav(false)} onSubmit={addFav} />
       <ConfirmModal visible={!!confirm} title={confirm?.title ?? ''} message={confirm?.message} confirmLabel={confirm?.label ?? 'OK'} destructive={!confirm?.safe}
         onCancel={() => setConfirm(null)} onConfirm={() => { confirm?.run(); setConfirm(null); }} />

@@ -1,236 +1,125 @@
-# Glow: control Philips WiZ bulbs, no cloud needed
+<div align="center">
 
-Glow controls Philips **WiZ** Wi-Fi bulbs directly over your local network. It comes in three forms, and they all share the same features and design:
+# Glow
 
-| | What it is | Runs on |
-|---|---|---|
-| **Android app** | React Native / Expo app with a home-screen widget | Android phones |
-| **Web UI** | One-page app served by `server.py`; works in any phone or desktop browser | A Mac, Linux box or Raspberry Pi on the same Wi-Fi |
-| **CLI + TUI** | `bulb.py`: scriptable commands plus a full-screen terminal UI | Any computer with Python 3.9+ |
+**Control your Philips WiZ bulbs from your phone, straight over your own Wi-Fi.**
 
-There is no account and no cloud. Everything talks to the bulb over UDP on your Wi-Fi.
+No account. No cloud. No analytics. Open the app and the light answers.
 
----
+![Android](https://img.shields.io/badge/Android-app-3ddc84?style=flat-square)
+![Expo](https://img.shields.io/badge/Expo-SDK%2058-4630eb?style=flat-square)
+![Kotlin](https://img.shields.io/badge/Kotlin-native%20UDP-7f52ff?style=flat-square)
+![Privacy](https://img.shields.io/badge/data%20leaves%20your%20network-never-f59e42?style=flat-square)
 
-## Features
+<img src="docs/hero.png" alt="Glow on a phone: scenes, the colour wheel and white temperature" width="100%">
 
-- **Colour**: a colour wheel, or Hue / Saturation / Depth sliders, plus a row of quick presets. Depth darkens the colour itself, so you can get a really deep green.
-- **Whites**: a warm-to-cool slider from 2200 K to 6500 K, plus Candle, Warm, Neutral and Daylight presets.
-- **Scenes**: all 32 built-in WiZ scenes (Ocean, Fireplace, Party, Wake up and more), each with its own icon and gradient.
-- **Brightness**: a big draggable column from 1 to 100 %. WiZ bulbs only dim to 10 %, so below that Glow darkens the colour instead.
-- **Favourites**: save whatever the bulb is showing now, then apply, rename, reorder or delete it.
-- **Music mode**: the light pulses to the beat or shifts colour with it. It uses auto-gain and beat detection, with *Pulse* and *Colour shift* styles and adjustable sensitivity.
-- **Sleep timer**: fades out smoothly over 15–90 minutes, then switches the bulb off.
-- **Several bulbs**: finds every WiZ bulb on the Wi-Fi. You can name them and switch between them. If a bulb gets a new IP address, Glow finds it again by its MAC.
-- **Details**: model, firmware, IP, MAC and Wi-Fi signal strength.
-- **Android widget**: a power button and your first three favourites on the home screen.
+</div>
 
-> **New bulb?** You have to connect a new bulb to Wi-Fi once using the official **WiZ app** (WiZ encrypts that setup step). In the WiZ app, turn on **Settings → Security → Allow local communication**. After that, Glow finds the bulb on its own.
+## Why Glow
 
----
+- **It talks to the bulb directly.** Commands go over UDP on your Wi-Fi. There is no server in between, so it keeps working when the internet does not.
+- **Everything is one thumb away.** A fixed screen with a big brightness column, your favourites and a five-tab dock. Nothing to scroll through to turn a light down.
+- **It goes darker than the official app.** WiZ bulbs stop dimming at 10 percent. Below that, Glow darkens the colour itself, so you get a deep green or a barely-there candle at 1 percent.
+- **It is private by construction.** The app has no account system and no analytics. See the table below.
 
-## Android app
+## A look around
 
-The source is in [`app/`](app). It's an Expo project with a native widget module in `app/modules`.
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/colour.png" alt="Colour wheel"></td>
+    <td width="33%"><img src="docs/screenshots/white.png" alt="White temperature"></td>
+    <td width="33%"><img src="docs/screenshots/scenes.png" alt="Scenes"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Colour</b><br>A wheel, or Hue, Saturation and Depth sliders</td>
+    <td align="center"><b>White</b><br>2200 K to 6500 K, with four presets</td>
+    <td align="center"><b>Scenes</b><br>All 32 built-in WiZ scenes</td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/music.png" alt="Music mode"></td>
+    <td width="33%"><img src="docs/screenshots/sleep.png" alt="Sleep timer"></td>
+    <td width="33%"><img src="docs/screenshots/about.png" alt="About Glow"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Music</b><br>The light follows the beat</td>
+    <td align="center"><b>Sleep</b><br>Fades out gently, then switches off</td>
+    <td align="center"><b>About</b><br>Version, author and source</td>
+  </tr>
+</table>
+
+## What it does
+
+**Light**
+- Colour wheel, plus Hue, Saturation and Depth sliders and a row of quick presets.
+- Whites from warm candle to cool daylight.
+- All 32 WiZ scenes, each with its own icon and gradient.
+- Brightness from 1 to 100 percent on one big draggable column.
+
+**Keep and share**
+- Favourites: save whatever the bulb is showing, then apply, rename, reorder or delete it.
+- A home-screen widget with a power button and your first three favourites.
+
+**Around the house**
+- Several bulbs: Glow finds every WiZ bulb on the Wi-Fi, you name them and switch between them. If a bulb gets a new IP address, Glow finds it again by its MAC.
+- Details: model, firmware, IP, MAC and Wi-Fi signal.
+- Music mode: pulses to the beat or shifts colour with it, with adjustable sensitivity.
+- Sleep timer: fades out over 15 to 90 minutes, even if the app is in the background.
+
+> **New bulb?** Connect it to Wi-Fi once with the official WiZ app (WiZ encrypts that step, so no other app can do it). Then in the WiZ app turn on **Settings, Security, Allow local communication**. After that, Glow finds the bulb on its own. The app walks you through this too.
+
+## Privacy
+
+| | |
+|---|---|
+| Account or sign-in | None |
+| Cloud | None. Commands go to the bulb over your local network |
+| Analytics and crash reporting | None |
+| Microphone | Only while Music mode is on. Sound is measured as a loudness number and never recorded or sent anywhere |
+| Stored on the phone | Your bulb list, names and favourites, in the app's own storage |
+
+## Install
+
+1. Download the APK from the [Releases page](https://github.com/AnonySharma/BulbControl/releases).
+2. Open it on your Android phone. Android will ask you to allow installs from your browser or file manager the first time.
+3. Make sure the phone is on the same Wi-Fi as the bulb, open Glow and tap **Find bulbs** if it does not appear straight away.
+
+The APK covers 64-bit and 32-bit ARM phones, which is nearly every Android phone made in the last several years. It is signed with a debug key, which is fine for sideloading but means it is not a Play Store build.
+
+## Build it yourself
 
 ```sh
 cd app
 npm install
 
-# Development build on a connected phone (USB or wireless adb)
+# Debug build on a connected phone (USB or wireless adb)
 npx expo run:android
 
-# Standalone release APK to share with friends
+# Standalone release APK
 cd android && ./gradlew assembleRelease
-# → app/android/app/build/outputs/apk/release/app-release.apk
+# app/android/app/build/outputs/apk/release/app-release.apk
 ```
 
-To install a shared APK, the phone has to allow *Install unknown apps*. Music mode uses the phone's microphone and asks for permission the first time you start it.
+You need Node 20 or newer, JDK 17 and the Android SDK. Type-check with `npx tsc --noEmit` from `app/`.
 
-**Widget**: long-press the home screen, choose **Widgets**, find **Glow** and drag it out. It shows the bulb's state, a power button and your first three favourites, in the order you set in the app.
+## How it is built
 
----
-
-## Web UI
-
-`server.py` serves `index.html` and a small JSON API. You need only Python 3; there are no dependencies to install.
-
-```sh
-python3 server.py            # → open http://<this-computer's-LAN-IP>:8765 on your phone
-PORT=9000 python3 server.py  # use a different port
-```
-
-When the server starts, it prints the address to open. On a phone, use the browser's **Add to Home screen** to install it as an app; it has its own icon and opens full screen. The page has a phone layout and a two-column desktop layout.
-
-**Keyboard shortcuts (desktop):** <kbd>Space</kbd> toggles power, <kbd>+</kbd> / <kbd>−</kbd> change brightness, <kbd>1</kbd>–<kbd>5</kbd> switch tabs, and <kbd>Esc</kbd> closes sheets. You can also drag the brightness column, scroll over it, or use the arrow keys.
-
-On the web, **music mode and the sleep timer run on the computer**, not in the browser. They keep going after you close the tab. Music mode listens to that computer's microphone (see [Music mode](#music-mode-cli-and-web)).
-
-### Start automatically on macOS
-
-```sh
-./install_autostart.sh     # LaunchAgent: starts at login, restarts if it crashes
-./uninstall_autostart.sh
-```
-
-Logs go to `~/Library/Logs/BulbControl.log`. To restart the server after editing the code, run `launchctl kickstart -k gui/$(id -u)/com.bulbcontrol.server`.
-
-### HTTP API
-
-You can use it from scripts, Shortcuts, Home Assistant `rest_command` and similar tools. Requests and responses are JSON.
-
-| Method | Path | Body / notes |
-|---|---|---|
-| GET | `/api/state` | Bulb, list of bulbs, favourites, timer, music, `on`, `look`, `level` |
-| GET | `/api/meta` | Scenes (with colours), white presets, colour presets |
-| GET | `/api/info` | Model, firmware, IP, MAC, Wi-Fi signal |
-| GET | `/api/timer` · `/api/music` | Status of the sleep timer and music mode |
-| POST | `/api/set` | `{"look": {...}, "level": 40}` · `{"state": false}` · `{"level": 25}` |
-| POST | `/api/timer` | `{"minutes": 30}` · `{"cancel": true}` |
-| POST | `/api/music` | `{"start": true, "style": "pulse", "sensitivity": 0.6}` · `{"stop": true}` |
-| POST | `/api/favs` | `{"name": "Reading", "look": {...}, "level": 60}` (add a favourite) |
-| POST | `/api/favs/apply` · `rename` · `move` · `delete` | `{"index": 0}` plus `"name"` (rename) or `"to"` (move) |
-| POST | `/api/bulbs/scan` · `select` · `rename` | Find bulbs, then `{"mac": "..."}` (plus `"name"` for rename) |
-
-A **look** is one of these:
-
-```json
-{"kind": "rgb",   "r": 0, "g": 20, "b": 0}
-{"kind": "temp",  "temp": 2700}
-{"kind": "scene", "sceneId": 1}
-```
-
-Example:
-
-```sh
-curl -X POST localhost:8765/api/set -d '{"look":{"kind":"scene","sceneId":5},"level":50}'
-```
-
----
-
-## CLI and terminal UI
-
-```sh
-./bulb.py                    # full-screen interactive UI (needs a real terminal)
-./bulb.py status             # what the bulb is doing, with a colour swatch
-```
-
-### Commands
-
-| Command | Example |
+| Part | What it is |
 |---|---|
-| `status [--json]` | `./bulb.py status --json \| jq .level` |
-| `on` · `off` · `toggle` | `./bulb.py toggle` |
-| `brightness <1-100>` | `./bulb.py brightness 5` (below 10 % the colour is darkened) |
-| `colour <colour> [-l N]` | `./bulb.py colour "dark green" -l 10` |
-| `white [preset\|kelvin] [-l N]` | `./bulb.py white candle` · `./bulb.py white 4000 -l 70` |
-| `scene [name\|id] [-l N]` | `./bulb.py scene fireplace` · `./bulb.py scene` lists all 32 |
-| `fav [name\|n]` | `./bulb.py fav` lists favourites · `./bulb.py fav candle` applies one |
-| `fav save <name>` | Saves what the bulb is showing now |
-| `fav rename <x> <new>` · `fav move <x> <pos>` · `fav delete <x>` | `./bulb.py fav move ocean 1` |
-| `sleep <minutes>` | `./bulb.py sleep 30` · `./bulb.py sleep 0` cancels |
-| `music [--style pulse\|shift] [--sensitivity 0-1]` | <kbd>Ctrl-C</kbd> stops it and restores the previous look |
-| `bulbs` · `bulbs scan` · `bulbs use <x>` · `bulbs rename <x> <name>` | `./bulb.py bulbs rename 1 Bedroom` |
-| `info` | Model, firmware, IP, MAC, Wi-Fi signal bars |
+| `app/App.tsx` | The single screen: top bar, brightness column, favourites and the dock |
+| `app/src/wiz.ts` | The WiZ protocol (`getPilot`, `setPilot`) and the colour maths, including how Depth darkens below 10 percent |
+| `app/src/useMusicMode.ts` | Loudness metering, auto-gain and beat detection, sending about ten updates a second |
+| `app/src/storage.ts` | Bulbs (kept by MAC) and favourites |
+| `app/modules/wiz-udp` | A local Kotlin module: UDP requests, network discovery, the sleep fade on a native thread, the microphone meter and the home-screen widget |
+| `docs/web-and-cli.md` | The companion web UI and command-line tool, for a computer on the same Wi-Fi |
 
-Colours can be written in many ways: `red`, `"dark green"`, `#00ff88`, `"0 20 0"` (RGB), `"hsv 140 100 50"`, `2700k`, `warm`, or a scene name.
+Expo SDK 58, React Native 0.88 and TypeScript, Android only. The UDP module is written in-house because the popular React Native UDP library does not support the new architecture.
 
-`-b / --bulb <name|number|ip|mac>` sends a single command to a specific bulb, for example `./bulb.py -b bedroom off`.
+## Also on a computer
 
-If the web server is running on this computer, `sleep` hands the timer to the server, so it keeps going after you close the terminal. With `--bulb`, or when no server is running, it runs in the foreground with a progress bar.
+Glow started as a Python script. A browser UI and a command-line tool with a full-screen terminal mode still live in this repo and share the same features. See [docs/web-and-cli.md](docs/web-and-cli.md) for setup, the HTTP API and the data files.
 
-### Interactive UI keys
+## Made by
 
-| Key | Action |
-|---|---|
-| <kbd>Tab</kbd> / <kbd>Shift-Tab</kbd>, <kbd>1</kbd>–<kbd>6</kbd> | Switch tab: Colour, White, Scenes, Favourites, Music, Sleep |
-| <kbd>↑</kbd> <kbd>↓</kbd> | Choose a row or slider |
-| <kbd>←</kbd> <kbd>→</kbd> | Adjust a slider or move through a grid |
-| <kbd>Enter</kbd> | Apply, or start / stop |
-| <kbd>Space</kbd> | Power |
-| <kbd>+</kbd> / <kbd>−</kbd> | Brightness |
-| <kbd>i</kbd> | Details: bulb info and list (<kbd>Enter</kbd> switch, <kbd>r</kbd> rename, <kbd>s</kbd> scan) |
-| Favourites tab | <kbd>a</kbd> save current, <kbd>r</kbd> rename, <kbd>[</kbd> <kbd>]</kbd> reorder, <kbd>d</kbd> delete |
-| Sleep tab | <kbd>c</kbd> cancel the timer |
-| <kbd>q</kbd> | Quit |
+Built by [AnonySharma](https://github.com/AnonySharma). Glow is not affiliated with Signify or WiZ; it only speaks the local protocol your own bulb already offers.
 
-The UI uses true-colour swatches and gradient sliders. Colour output is turned off when you pipe the output or set `NO_COLOR`.
-
-### Music mode (CLI and web)
-
-The computer version needs **ffmpeg** to capture audio from the microphone:
-
-```sh
-brew install ffmpeg          # macOS
-sudo apt install ffmpeg      # Debian / Ubuntu / Raspberry Pi OS
-```
-
-On macOS, the first run triggers a microphone permission prompt for your terminal, or for Python if the web server is running it. If the light doesn't react, check **System Settings → Privacy & Security → Microphone**.
-
-By default Glow uses the system's default input. Use `GLOW_MIC` to pick another input; on macOS, `ffmpeg -f avfoundation -list_devices true -i ""` lists them:
-
-```sh
-GLOW_MIC=":1" ./bulb.py music
-```
-
-To react to the music playing *on the computer* rather than in the room, install a loopback device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole), send the audio output to it, and point `GLOW_MIC` at it.
-
-### Environment variables
-
-| Variable | Purpose |
-|---|---|
-| `BULB_IP` | Always use this bulb and skip discovery |
-| `BULB_BROADCAST` | Discovery broadcast address (default: `255.255.255.255` plus the LAN's `.255`) |
-| `GLOW_MIC` | ffmpeg input for music mode |
-| `GLOW_HOME` | Where the data files are kept (default: the script's folder) |
-| `PORT` | Web server port (default `8765`) |
-| `NO_COLOR` | Turn off colours in the CLI |
-
----
-
-## Data files
-
-These files are created next to the scripts. They are git-ignored and shared by the CLI and the web server:
-
-| File | Contents |
-|---|---|
-| `bulbs.json` | Known bulbs (name, MAC, last IP) and which one is selected |
-| `favourites.json` | Your favourites, in order |
-| `state.json` | The last look sent to each bulb, so a darkened colour isn't reported as "10 %" |
-
-The Android app keeps its own copies on the phone.
-
----
-
-## How it works
-
-WiZ bulbs speak JSON over **UDP port 38899**:
-
-```json
-{"method": "getPilot", "params": {}}
-{"method": "setPilot", "params": {"r": 0, "g": 20, "b": 0, "dimming": 10}}
-{"method": "setPilot", "params": {"temp": 2700, "dimming": 60}}
-{"method": "setPilot", "params": {"sceneId": 5, "dimming": 50}}
-{"method": "getSystemConfig", "params": {}}
-```
-
-- The bulb accepts `dimming` values from 10 to 100. To go darker, Glow keeps `dimming` at 10 and scales the RGB values down. An all-zero RGB is rejected, so the darkest value is `g: 1`.
-- Discovery sends a `getPilot` broadcast and collects the replies. Bulbs are remembered by MAC, so a change of IP is handled automatically.
-- `wizcore.py` holds everything shared by the CLI and the server: the protocol, the colour maths, the scene list, favourites, the sleep fade and the music engine. The app's equivalent is `app/src/wiz.ts`.
-
-### Troubleshooting
-
-- **"No bulb found"**: make sure the phone or computer is on the same Wi-Fi as the bulb (not a guest network), and that *Allow local communication* is on in the WiZ app.
-- **A VPN is active**: some VPNs take over the default route. If discovery fails, set `BULB_IP`, or set `BULB_BROADCAST` to your LAN's broadcast address (for example `192.168.1.255`).
-- **Web UI won't open on the phone**: allow incoming connections for Python in the macOS firewall, and use the computer's LAN IP, not `localhost`.
-
-## Project layout
-
-```
-app/                    Android app (Expo / React Native) + widget module
-bulb.py                 CLI and terminal UI
-server.py, index.html   Web UI + JSON API
-wizcore.py              Shared WiZ protocol, colours, favourites, timer, music
-install_autostart.sh    macOS LaunchAgent for the web server
-tools/make_icons.py     Generates the app icons
-```
+Found a bug or want a feature? [Open an issue](https://github.com/AnonySharma/BulbControl/issues).

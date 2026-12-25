@@ -778,7 +778,14 @@ function renderDetails(info) {
         <div class="grow"><b>${esc(b.name)}</b><small>${esc(b.ip)}</small></div>
         <button class="edit" data-rename="${b.mac}" aria-label="Rename">${icon('pencil')}</button></div>`).join('')}
     <div class="row" style="margin-top:14px"><button class="btn" id="dScan">${icon('search')} Find bulbs</button></div>
-    <p class="muted" style="margin-top:14px">New bulb? Set it up on Wi-Fi with the <a href="https://play.google.com/store/apps/details?id=com.wizconnected.wiz2" target="_blank" rel="noopener">WiZ app</a> and turn on <i>Allow local communication</i>, then tap Find bulbs.</p>`);
+    <p class="muted" style="margin-top:14px">New bulb? Set it up on Wi-Fi with the <a href="https://play.google.com/store/apps/details?id=com.wizconnected.wiz2" target="_blank" rel="noopener">WiZ app</a> and turn on <i>Allow local communication</i>, then tap Find bulbs.</p>
+    <div class="section">About Glow</div>
+    <div class="card">
+      <div class="kv"><span>Version</span><b>1.0.0</b></div>
+      <div class="kv"><span>Made by</span><b><a href="https://github.com/AnonySharma" target="_blank" rel="noopener">AnonySharma</a></b></div>
+      <div class="kv"><span>Source</span><b><a href="https://github.com/AnonySharma/BulbControl" target="_blank" rel="noopener">GitHub</a></b></div>
+    </div>
+    <p class="muted" style="margin-top:10px">No account, no cloud, no analytics. Glow talks to your bulbs directly over your Wi-Fi. The microphone is used only while Music mode is on, and the sound is never recorded or sent anywhere.</p>`);
   $$('.bulbrow').forEach(r => r.onclick = async e => {
     if (e.target.closest('[data-rename]')) return;
     try { const res = await api('/api/bulbs/select', { mac: r.dataset.mac }); Object.assign(S, res); touched = 0; await refresh(true); openDetails(); }
