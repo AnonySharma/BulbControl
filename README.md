@@ -116,7 +116,7 @@ Expo SDK 58, React Native 0.88 and TypeScript, Android only. The UDP module is w
 
 ## Also on a computer
 
-Glow started as a Python script. A browser UI and a command-line tool with a full-screen terminal mode still live in this repo and share the same features. See [docs/web-and-cli.md](docs/web-and-cli.md) for setup, the HTTP API and the data files.
+Glow started as a Python script. A browser UI and a command-line tool with a full-screen terminal mode still live in [`cli/`](cli), [`web/`](web) and [`core/`](core) and share the same features. See [docs/web-and-cli.md](docs/web-and-cli.md) for setup, the HTTP API and the data files.
 
 ## Made by
 

@@ -5,7 +5,7 @@ keeps the same ideas as the Android app: looks (colour / white / scene),
 a 1-100 brightness level where anything below 10 % darkens the colour,
 favourites, several bulbs, a sleep fade and a microphone music mode.
 
-Data files live next to this script (override with GLOW_HOME):
+Data files live in the repo root (override with GLOW_HOME):
   favourites.json   saved favourites
   bulbs.json        known bulbs, their names and which one is selected
   state.json        the last look sent to each bulb (so 5 % stays 5 %)
@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 PORT = 38899
-HOME = Path(os.environ.get("GLOW_HOME") or Path(__file__).resolve().parent)
+HOME = Path(os.environ.get("GLOW_HOME") or Path(__file__).resolve().parent.parent)
 
 # --------------------------------------------------------------------- data
 SCENES = [

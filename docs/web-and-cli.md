@@ -4,9 +4,10 @@ The Android app is the main way to use Glow ([README](../README.md)). This guide
 
 ## Web UI
 
-`server.py` serves `index.html` and a small JSON API. You need only Python 3; there are no dependencies to install.
+`web/server.py` serves `web/index.html` and a small JSON API. You need only Python 3; there are no dependencies to install.
 
 ```sh
+cd web
 python3 server.py            # → open http://<this-computer's-LAN-IP>:8765 on your phone
 PORT=9000 python3 server.py  # use a different port
 ```
@@ -20,6 +21,7 @@ On the web, **music mode and the sleep timer run on the computer**, not in the b
 ### Start automatically on macOS
 
 ```sh
+cd web
 ./install_autostart.sh     # LaunchAgent: starts at login, restarts if it crashes
 ./uninstall_autostart.sh
 ```
@@ -61,6 +63,7 @@ curl -X POST localhost:8765/api/set -d '{"look":{"kind":"scene","sceneId":5},"le
 ## CLI and terminal UI
 
 ```sh
+cd cli                       # run the commands below from here
 ./bulb.py                    # full-screen interactive UI (needs a real terminal)
 ./bulb.py status             # what the bulb is doing, with a colour swatch
 ```
@@ -176,9 +179,9 @@ WiZ bulbs speak JSON over **UDP port 38899**:
 
 ```
 app/                    Android app (Expo / React Native) + widget module
-bulb.py                 CLI and terminal UI
-server.py, index.html   Web UI + JSON API
-wizcore.py              Shared WiZ protocol, colours, favourites, timer, music
-install_autostart.sh    macOS LaunchAgent for the web server
+cli/bulb.py             CLI and terminal UI
+web/server.py, index.html   Web UI + JSON API
+core/wizcore.py        Shared WiZ protocol, colours, favourites, timer, music
+web/install_autostart.sh  macOS LaunchAgent for the web server
 tools/make_icons.py     Generates the app icons
 ```

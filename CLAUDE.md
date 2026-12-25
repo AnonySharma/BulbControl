@@ -10,11 +10,11 @@ Controls the user's Philips **WiZ** Wi-Fi bulb (not Hue — there is no Hue brid
 - User's preferred look: dark green, currently `r0 g20 b0` at dimming 10.
 - Something else (WiZ app / schedule / another person) has changed the colour on its own before.
 
-## Files (computer side; Python 3.9 stdlib only, so no match statements or `X|Y` types)
-- `wizcore.py`: the shared core. It holds the protocol (`send`, fire-and-forget `push`, `discover`), the colour maths, the SCENES/WHITES/PRESETS lists that mirror `app/src/wiz.ts`, and looks (`{"kind": rgb|temp|scene}`) with `look_params` (scales RGB below 10%).
+## Files (computer side, in `core/`, `cli/` and `web/`; data files stay in the repo root; Python 3.9 stdlib only, so no match statements or `X|Y` types)
+- `core/wizcore.py`: the shared core. It holds the protocol (`send`, fire-and-forget `push`, `discover`), the colour maths, the SCENES/WHITES/PRESETS lists that mirror `app/src/wiz.ts`, and looks (`{"kind": rgb|temp|scene}`) with `look_params` (scales RGB below 10%).
   It also has the classes `Bulb` (rediscovers by MAC), `Registry` (bulbs.json), `Favourites` (favourites.json), `SleepFade` and `Music` (ffmpeg mic → a port of useMusicMode.ts). The state.json memo stores the last look sent.
-- `bulb.py`: the CLI (`status/on/off/toggle/brightness/colour/white/scene/fav/sleep/music/bulbs/info`, `-b` picks a bulb). With no arguments on a TTY it opens a full-screen TUI (raw cbreak, alt screen, worker thread for sends/polls). `sleep` hands off to the local server's /api/timer when it's running.
-- `server.py` + `index.html`: a stdlib web server (port 8765 or `PORT`, binds 0.0.0.0, no auth) with a JSON API (`/api/state`, `/api/set`, `/api/favs/*`, `/api/bulbs/*`, `/api/timer`, `/api/music`, `/api/meta`, `/api/info`). index.html is a single-file copy of the app's design (column, favourites, dock tabs, details sheet) and switches to a two-column layout at ≥900px wide.
+- `cli/bulb.py`: the CLI (`status/on/off/toggle/brightness/colour/white/scene/fav/sleep/music/bulbs/info`, `-b` picks a bulb). With no arguments on a TTY it opens a full-screen TUI (raw cbreak, alt screen, worker thread for sends/polls). `sleep` hands off to the local server's /api/timer when it's running.
+- `web/server.py` + `web/index.html`: a stdlib web server (port 8765 or `PORT`, binds 0.0.0.0, no auth) with a JSON API (`/api/state`, `/api/set`, `/api/favs/*`, `/api/bulbs/*`, `/api/timer`, `/api/music`, `/api/meta`, `/api/info`). index.html is a single-file copy of the app's design (column, favourites, dock tabs, details sheet) and switches to a two-column layout at ≥900px wide.
 - To test the web UI headlessly, use playwright-core via Node with a fresh chromium launch (the Playwright MCP browser may be in use by another session).
 
 Phone URL: `http://<mac-lan-ip>:8765` (the Mac's LAN IP). It runs as a LaunchAgent at login; restart it with `launchctl kickstart -k gui/$(id -u)/com.bulbcontrol.server`.

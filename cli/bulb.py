@@ -34,6 +34,8 @@ import time
 import tty
 import urllib.request
 
+from pathlib import Path as _P
+sys.path.insert(0, str(_P(__file__).resolve().parent.parent / "core"))
 import wizcore as wz
 
 # ------------------------------------------------------------------ colours
