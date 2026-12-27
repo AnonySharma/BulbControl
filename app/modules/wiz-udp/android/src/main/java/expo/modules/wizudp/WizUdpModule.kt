@@ -18,6 +18,7 @@ class WizUdpModule : Module() {
   private val fadeGen = AtomicInteger(0)
   private var fastSocket: DatagramSocket? = null
   private val mic = MicMeter()
+  private val updater = java.util.concurrent.atomic.AtomicReference<ApkUpdater?>(null)
 
   override fun definition() = ModuleDefinition {
     Name("WizUdp")
@@ -79,6 +80,15 @@ class WizUdpModule : Module() {
       if (!mgr.isRequestPinAppWidgetSupported) return@Function false
       mgr.requestPinAppWidget(android.content.ComponentName(ctx, GlowWidget::class.java), null, null)
     }
+
+    /** In-app update: download the release APK, poll progress, then open the installer. */
+    Function("apkStart") { url: String, sha256: String? ->
+      val c = appContext.reactContext ?: return@Function "App is not ready."
+      updater.get() ?: ApkUpdater(c).also { updater.set(it) }
+      updater.get()!!.start(url, sha256)
+    }
+    AsyncFunction("apkProgress") { -> updater.get()?.progress() ?: mapOf("state" to "idle", "pct" to 0, "error" to "") }
+    Function("apkInstall") { updater.get()?.install() ?: "No download to install." }
 
     OnDestroy {
       mic.stop()

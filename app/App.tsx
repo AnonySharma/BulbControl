@@ -32,6 +32,8 @@ import { ConfirmModal, NameModal } from './src/components/NameModal';
 import { FavSheet } from './src/components/FavSheet';
 import { AddBulbGuide } from './src/components/AddBulbGuide';
 import { AboutSheet } from './src/components/AboutSheet';
+import { UpdateSheet } from './src/components/UpdateSheet';
+import { checkForUpdate, type UpdateInfo } from './src/update';
 import WizUdp from './modules/wiz-udp/src';
 
 type Tab = 'colour' | 'white' | 'scenes' | 'music' | 'sleep';
@@ -147,6 +149,7 @@ function Main() {
   const [savingFav, setSavingFav] = useState(false);
   const [picker, setPicker] = useState(false);
   const [about, setAbout] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [renaming, setRenaming] = useState<SavedBulb | null>(null);
   const [editingFav, setEditingFav] = useState<string | null>(null);
   const [addingBulb, setAddingBulb] = useState(false);
@@ -248,6 +251,9 @@ function Main() {
       setInfo(i => ({ ...i, ping: ping ?? i.ping, sys: sys ?? i.sys }));
     }
   }, [scan]);
+
+  // Quietly ask GitHub for a newer release each time the app opens; stay silent if it fails.
+  useEffect(() => { checkForUpdate().then(u => u && setUpdate(u)).catch(() => {}); }, []);
 
   useEffect(() => {
     (async () => {
@@ -812,7 +818,8 @@ function Main() {
         </View>
       </Modal>
 
-      <AboutSheet visible={about} onClose={() => setAbout(false)} />
+      <AboutSheet visible={about} onClose={() => setAbout(false)} onUpdate={u => afterModal(() => setUpdate(u))} />
+      <UpdateSheet info={update} onLater={() => setUpdate(null)} />
       <NameModal visible={customSleep} title="Sleep after how many minutes?" initial="" placeholder="Minutes (1 to 600)" numeric confirmLabel="Start" onCancel={() => setCustomSleep(false)} onSubmit={startCustomSleep} />
       <NameModal visible={savingFav} title="Save as favourite" initial={describe(look)} onCancel={() => setSavingFav(false)} onSubmit={addFav} />
       <ConfirmModal visible={!!confirm} title={confirm?.title ?? ''} message={confirm?.message} confirmLabel={confirm?.label ?? 'OK'} destructive={!confirm?.safe}

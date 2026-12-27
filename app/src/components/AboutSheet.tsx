@@ -1,18 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Code2, Lightbulb, ShieldCheck, User } from 'lucide-react-native';
+import { Code2, Lightbulb, RefreshCw, ShieldCheck, User } from 'lucide-react-native';
 import { APP_VERSION, AUTHOR, AUTHOR_URL, REPO_URL } from '../about';
+import { checkForUpdate, type UpdateInfo } from '../update';
 
-type Props = { visible: boolean; onClose: () => void };
+type Props = { visible: boolean; onClose: () => void; onUpdate: (u: UpdateInfo) => void };
 
 const FACTS = [
   'No account, no cloud, no analytics.',
+  'The only internet use is checking GitHub for a newer version when the app opens, and downloading it if you tap Update.',
   'Talks to your bulbs directly over your Wi-Fi.',
   'The microphone is used only while Music mode is on, and the sound is never recorded or sent anywhere.',
 ];
 
 /** Small About card: what Glow is, who made it, and the privacy facts in plain words. */
-export function AboutSheet({ visible, onClose }: Props) {
+export function AboutSheet({ visible, onClose, onUpdate }: Props) {
+  const [status, setStatus] = useState('');
+  const check = async () => {
+    setStatus('Checking...');
+    try {
+      const u = await checkForUpdate();
+      if (u) { setStatus(''); onClose(); onUpdate(u); } else setStatus('You have the latest version.');
+    } catch { setStatus('Could not reach GitHub. Check your connection.'); }
+  };
   const open = (url: string) => Linking.openURL(url).catch(() => {});
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -42,6 +52,12 @@ export function AboutSheet({ visible, onClose }: Props) {
             <Text style={styles.linkText}>Source code on GitHub</Text>
           </Pressable>
 
+          <Pressable style={styles.link} onPress={check} accessibilityRole="button" accessibilityLabel="Check for updates">
+            <RefreshCw size={18} color="#82b1ff" />
+            <Text style={styles.linkText}>Check for updates</Text>
+          </Pressable>
+          {status ? <Text style={styles.status}>{status}</Text> : null}
+
           <Pressable style={styles.close} onPress={onClose} accessibilityRole="button">
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
@@ -63,6 +79,7 @@ const styles = StyleSheet.create({
   fact: { color: '#a9a9b3', fontSize: 13, lineHeight: 19, flex: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   linkText: { color: '#82b1ff', fontSize: 15, fontWeight: '600' },
+  status: { color: '#8b8b95', fontSize: 13, marginTop: -4, marginBottom: 6, marginLeft: 28 },
   close: { marginTop: 8, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   closeText: { color: '#000', fontWeight: '800', fontSize: 15 },
 });

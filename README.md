@@ -73,6 +73,8 @@ No account. No cloud. No analytics. Open the app and the light answers.
 |---|---|
 | Account or sign-in | None |
 | Cloud | None. Commands go to the bulb over your local network |
+| Internet use | One request to GitHub when the app opens, to see if a newer version exists. If you tap Update, the new APK is downloaded from this repository's Releases and checked against its checksum. Nothing about you or your bulbs is sent |
+| Install permission | Used only to open Android's installer for that update. You confirm every install |
 | Analytics and crash reporting | None |
 | Microphone | Only while Music mode is on. Sound is measured as a loudness number and never recorded or sent anywhere |
 | Stored on the phone | Your bulb list, names and favourites, in the app's own storage |

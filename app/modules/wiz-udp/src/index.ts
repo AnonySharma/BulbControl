@@ -17,6 +17,11 @@ interface WizUdpNative {
   widgetSync(json: string): void;
   /** Opens the launcher's "add widget" prompt; false if unsupported. */
   widgetPin(): boolean;
+  /** Starts downloading a release APK; returns an error message or null. */
+  apkStart(url: string, sha256: string | null): string | null;
+  apkProgress(): Promise<{ state: 'idle' | 'running' | 'done' | 'failed'; pct: number; error: string }>;
+  /** "ok", "permission" (user must allow installs, settings opened) or an error message. */
+  apkInstall(): string;
 }
 
 export default requireNativeModule<WizUdpNative>('WizUdp');
