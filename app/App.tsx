@@ -23,7 +23,7 @@ import {
   type Look, type Pilot, type SystemConfig,
 } from './src/wiz';
 import {
-  loadBulbs, loadFavs, loadSelected, saveBulbs, saveFavs, saveSelected, type Favourite, type SavedBulb,
+  loadBulbs, loadFavs, loadSelected, loadSleep, saveBulbs, saveSleep, saveFavs, saveSelected, type Favourite, type SavedBulb,
 } from './src/storage';
 import { useMusicMode, type MusicStyle } from './src/useMusicMode';
 import { TrackSlider } from './src/components/Slider';
@@ -157,6 +157,7 @@ function Main() {
   const [sensitivity, setSensitivity] = useState(55);
   const [sleepEnd, setSleepEnd] = useState<number | null>(null);
   const [sleepTotal, setSleepTotal] = useState(1);
+  const [customSleep, setCustomSleep] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   const bulb = bulbs.find(b => b.mac === selected) ?? null;
@@ -186,7 +187,10 @@ function Main() {
   }, [ip]);
 
   const stopExtras = useCallback(() => {
-    if (sleepEnd) { cancelSleepFade(); setSleepEnd(null); }
+    // Always cancel the native fade: it can still be running after the app was reopened and the timer state is gone.
+    cancelSleepFade();
+    if (sleepEnd) setSleepEnd(null);
+    saveSleep(null);
   }, [sleepEnd]);
 
   const apply = useCallback((l: Look, lv = level) => {
@@ -249,6 +253,8 @@ function Main() {
     (async () => {
       const [saved, sel, f] = await Promise.all([loadBulbs(), loadSelected(), loadFavs()]);
       setFavs(f);
+      const sl = await loadSleep();
+      if (sl && sl.end > Date.now()) { setSleepTotal(sl.total); setSleepEnd(sl.end); } else if (sl) saveSleep(null);
       let list = saved;
       if (!list.length) list = (await scan([])).next;
       setBulbs(list);
@@ -281,7 +287,7 @@ function Main() {
     if (!sleepEnd) return;
     const id = setInterval(() => {
       setNow(Date.now());
-      if (Date.now() >= sleepEnd) { setSleepEnd(null); setOn(false); }
+      if (Date.now() >= sleepEnd) { setSleepEnd(null); setOn(false); saveSleep(null); }
     }, 1000);
     return () => clearInterval(id);
   }, [sleepEnd]);
@@ -422,8 +428,15 @@ function Main() {
     const from = { mac: '', state: true, dimming: lv, ...(look ? lookParams(look, lv) : {}) } as Pilot;
     await startSleepFade(ip, from, minutes);
     const total = minutes * 60_000 + 10_000;
+    const end = Date.now() + total;
     setSleepTotal(total);
-    setSleepEnd(Date.now() + total);
+    setSleepEnd(end);
+    saveSleep({ end, total, mac: selected ?? '' });
+  };
+  const startCustomSleep = (text: string) => {
+    setCustomSleep(false);
+    const m = parseInt(text, 10);
+    if (m >= 1 && m <= 600) startSleep(m);
   };
 
   const toggleMusic = async () => {
@@ -698,6 +711,10 @@ function Main() {
                           </Pressable>
                         ))}
                       </View>
+                      <Pressable onPress={() => { tap(); setCustomSleep(true); }} accessibilityLabel="Custom sleep time"
+                        style={[styles.sleepChip, { flex: 0, alignSelf: 'stretch', height: 52, marginTop: 10, flexDirection: 'row', gap: 8 }]}>
+                        <Text style={styles.sleepUnit}>Custom time</Text>
+                      </Pressable>
                     </>
                   )}
                 </View>
@@ -796,6 +813,7 @@ function Main() {
       </Modal>
 
       <AboutSheet visible={about} onClose={() => setAbout(false)} />
+      <NameModal visible={customSleep} title="Sleep after how many minutes?" initial="" placeholder="Minutes (1 to 600)" numeric confirmLabel="Start" onCancel={() => setCustomSleep(false)} onSubmit={startCustomSleep} />
       <NameModal visible={savingFav} title="Save as favourite" initial={describe(look)} onCancel={() => setSavingFav(false)} onSubmit={addFav} />
       <ConfirmModal visible={!!confirm} title={confirm?.title ?? ''} message={confirm?.message} confirmLabel={confirm?.label ?? 'OK'} destructive={!confirm?.safe}
         onCancel={() => setConfirm(null)} onConfirm={() => { confirm?.run(); setConfirm(null); }} />

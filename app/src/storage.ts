@@ -26,5 +26,8 @@ export const loadBulbs = () => read<SavedBulb[]>(KEYS.bulbs, []);
 export const saveBulbs = (b: SavedBulb[]) => write(KEYS.bulbs, b);
 export const loadSelected = () => read<string | null>(KEYS.selected, null);
 export const saveSelected = (mac: string) => write(KEYS.selected, mac);
+export type SleepState = { end: number; total: number; mac: string };
+export const loadSleep = () => read<SleepState | null>('sleep.v1', null);
+export const saveSleep = (s: SleepState | null) => write('sleep.v1', s);
 export const loadFavs = () => read<Favourite[]>(KEYS.favs, DEFAULT_FAVS);
 export const saveFavs = (f: Favourite[]) => write(KEYS.favs, f);

@@ -6,12 +6,14 @@ type Props = {
   title: string;
   initial?: string;
   confirmLabel?: string;
+  placeholder?: string;
+  numeric?: boolean;
   onCancel: () => void;
   onSubmit: (name: string) => void;
 };
 
 /** Android has no Alert.prompt, so this is a small text-entry dialog. */
-export function NameModal({ visible, title, initial = '', confirmLabel = 'Save', onCancel, onSubmit }: Props) {
+export function NameModal({ visible, title, initial = '', confirmLabel = 'Save', placeholder = 'Name', numeric, onCancel, onSubmit }: Props) {
   const [text, setText] = useState(initial);
   useEffect(() => { if (visible) setText(initial); }, [visible, initial]);
   const submit = () => { const t = text.trim(); if (t) onSubmit(t.slice(0, 30)); };
@@ -26,7 +28,8 @@ export function NameModal({ visible, title, initial = '', confirmLabel = 'Save',
             value={text}
             onChangeText={setText}
             autoFocus
-            placeholder="Name"
+            placeholder={placeholder}
+            keyboardType={numeric ? 'number-pad' : 'default'}
             placeholderTextColor="#777"
             style={styles.input}
             onSubmitEditing={submit}
